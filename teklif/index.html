@@ -253,6 +253,8 @@ code.ph{font-size:11.5px;background:var(--sunken);border:1px solid var(--line);b
 .d-pay td{padding:7px 4px;border-bottom:1px dotted #dde1e5}
 .d-pay tfoot td{font-weight:800;border-bottom:none;border-top:1px solid #1c2733}
 .pb{break-before:page;page-break-before:always}
+.d-keep{break-inside:avoid;page-break-inside:avoid}
+.d-sec-h{break-after:avoid;page-break-after:avoid}
 .miss{background:#fde9b8;padding:0 3px;border-radius:2px}
 
 @media (max-width:1100px){.ed{grid-template-columns:1fr}.aside{position:static}}
@@ -633,13 +635,11 @@ function docTeklif(t){
   h += '<div class="d-parties"><div><small>SAYIN</small><b>'+(esc(t.musteri.ad)||"—")+'</b>'+(t.musteri.adres?'<span>'+esc(t.musteri.adres)+'</span>':"")+'<span>'+[esc(t.musteri.telefon), esc(t.musteri.eposta)].filter(Boolean).join(" · ")+'</span></div><div><small>PROJE</small><b>'+(esc(t.proje.ad)||"—")+'</b>'+(t.proje.adres?'<span>'+esc(t.proje.adres)+'</span>':"")+(t.hazirlayan?'<span>Hazırlayan: '+esc(t.hazirlayan)+'</span>':"")+'</div></div>';
   if (t.giris) h += '<p class="d-intro">'+esc(t.giris)+'</p>';
   t.bolumler.forEach((b, bi) => {
-    h += '<section class="d-sec"><div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>';
-    b.maddeler.forEach((m, mi) => {
-      h += '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(m.baslik?'<b>'+esc(m.baslik)+'</b>':"")+(m.aciklama?'<p>'+esc(m.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(m.not?'<p class="note">Not: '+esc(m.not)+'</p>':"")+'</div>'
+    const ms = b.maddeler.map((m, mi) => {
+      return '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(m.baslik?'<b>'+esc(m.baslik)+'</b>':"")+(m.aciklama?'<p>'+esc(m.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(m.not?'<p class="note">Not: '+esc(m.not)+'</p>':"")+'</div>'
         + (g === "madde" ? '<div class="d-ma"><span>'+fmt.format(num(m.miktar))+' '+esc(m.birim)+' × '+money(num(m.birimFiyat))+'</span><b>'+money(maddeTutar(m))+'</b></div>' : '<div></div>') + '</div>';
     });
-    if (g !== "genel") h += '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>';
-    h += '</section>';
+    h += '<section class="d-sec">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>', ms, g !== "genel" ? '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>' : "") + '</section>';
   });
   h += '<div class="d-sum">';
   if (g === "bolum") t.bolumler.forEach((b, bi) => { h += '<div class="l"><span>'+two(bi+1)+' '+esc(b.ad)+'</span><span>'+money(bolumToplam(b))+'</span></div>'; });
@@ -696,10 +696,8 @@ function docSozlesme(t){
   // Ek-1
   h += '<div class="d-ek pb"><h3>EK-1 · İŞ KAPSAMI</h3><div class="sub" style="color:#6b7480;font-size:11px">'+esc(t.no)+' Rev.'+t.rev+' numaralı onaylı tekliften alınmıştır.</div>';
   t.bolumler.forEach((b, bi) => {
-    h += '<section class="d-sec" style="margin-top:14px"><div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>';
-    b.maddeler.forEach((mm, mi) => { h += '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(mm.baslik?'<b>'+esc(mm.baslik)+'</b>':"")+(mm.aciklama?'<p>'+esc(mm.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(mm.not?'<p class="note">Not: '+esc(mm.not)+'</p>':"")+'</div>'+(t.gorunum==="madde"?'<div class="d-ma"><span>'+fmt.format(num(mm.miktar))+' '+esc(mm.birim)+'</span><b>'+money(maddeTutar(mm))+'</b></div>':'<div></div>')+'</div>'; });
-    if (t.gorunum !== "genel") h += '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>';
-    h += '</section>';
+    const ms = b.maddeler.map((mm, mi) => '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(mm.baslik?'<b>'+esc(mm.baslik)+'</b>':"")+(mm.aciklama?'<p>'+esc(mm.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(mm.not?'<p class="note">Not: '+esc(mm.not)+'</p>':"")+'</div>'+(t.gorunum==="madde"?'<div class="d-ma"><span>'+fmt.format(num(mm.miktar))+' '+esc(mm.birim)+'</span><b>'+money(maddeTutar(mm))+'</b></div>':'<div></div>')+'</div>');
+    h += '<section class="d-sec" style="margin-top:14px">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>', ms, t.gorunum !== "genel" ? '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>' : "") + '</section>';
   });
   h += '</div>';
   // Ek-2
@@ -797,6 +795,14 @@ async function restoreFrom(file){
   } catch(e){ toast("Yedek okunamadı"); }
 }
 
+/* Bölüm başlığı sayfanın altında tek başına kalmasın: başlık ilk maddeyle, bölüm toplamı son maddeyle birlikte tutulur.
+   Sığmazsa ikisi birlikte yeni sayfaya geçer (yazdırmada CSS, PDF'te html2pdf "avoid" listesi). */
+function bolumBlok(bas, maddeler, son){
+  if (!maddeler.length) return '<div class="d-keep">' + bas + son + '</div>';
+  const n = maddeler.length;
+  if (n === 1) return '<div class="d-keep">' + bas + maddeler[0] + son + '</div>';
+  return '<div class="d-keep">' + bas + maddeler[0] + '</div>' + maddeler.slice(1, n - 1).join("") + (son ? '<div class="d-keep">' + maddeler[n - 1] + son + '</div>' : maddeler[n - 1]);
+}
 /* ---------- PDF ---------- */
 function svgToPng(src, size){
   return new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = size; c.getContext("2d").drawImage(im, 0, 0, size, size); try { res(c.toDataURL("image/png")); } catch(e){ res(src); } }; im.onerror = () => res(src); im.src = src; });
@@ -833,7 +839,7 @@ async function makePdf(kind){
     const headEl = document.createElement("div"); headEl.className = "doc"; headEl.style.cssText = "width:703px;padding:0;box-shadow:none;margin:0;border-radius:0"; headEl.innerHTML = '<div class="d-runhead">'+logoHTML(false)+'<span>'+esc(el.dataset.runhead || "")+'</span></div>'; offscreen(headEl); await raster(headEl);
     const foot = await snap(footEl), head = await snap(headEl);
     const W = 186, fh = Math.min(30, W * foot.ratio), hh = W * head.ratio;
-    const pdf = await window.html2pdf().set({margin:[10 + hh + 4, 12, 12 + fh + 6, 12], filename, image:{type:"jpeg", quality:0.95}, html2canvas:{scale:2, useCORS:true, backgroundColor:"#ffffff"}, jsPDF:{unit:"mm", format:"a4", orientation:"portrait"}, pagebreak:{mode:["css","legacy"], avoid:[".d-madde",".d-sum",".d-sign",".d-sec-h",".d-cl",".d-cond","tr"]}}).from(clone).toPdf().get("pdf");
+    const pdf = await window.html2pdf().set({margin:[10 + hh + 4, 12, 12 + fh + 6, 12], filename, image:{type:"jpeg", quality:0.95}, html2canvas:{scale:2, useCORS:true, backgroundColor:"#ffffff"}, jsPDF:{unit:"mm", format:"a4", orientation:"portrait"}, pagebreak:{mode:["css","legacy"], avoid:[".d-keep",".d-madde",".d-sum",".d-sign",".d-sec-h",".d-cl",".d-cond","tr"]}}).from(clone).toPdf().get("pdf");
     const n = pdf.internal.getNumberOfPages();
     for (let i = 1; i <= n; i++){
       pdf.setPage(i);
