@@ -62,9 +62,17 @@
     for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i)
     return new Blob([arr], { type: mime })
   }
+  // Fiyat listesi ve fiyat onayı (ölçü föyü). Maliyet bilgisi sunucuda süzülür.
+  var fiyat = {
+    liste: function () { return istek('fiyat', { islem: 'liste' }) },
+    durum: function (id) { return istek('fiyat', { islem: 'durum', id: id }) },
+    gonder: function (id, notu) { return istek('fiyat', { islem: 'gonder', id: id, notu: notu }) },
+    onayla: function (id, notu) { return istek('fiyat', { islem: 'onayla', id: id, notu: notu }) },
+    geri: function (id, notu) { return istek('fiyat', { islem: 'geri', id: id, notu: notu }) }
+  }
   window.claude = {
     use: function (name) {
-      return Promise.resolve(name === 'db' ? db : name === 'downloads' ? downloads : null)
+      return Promise.resolve(name === 'db' ? db : name === 'downloads' ? downloads : name === 'fiyat' ? fiyat : null)
     }
   }
 })()

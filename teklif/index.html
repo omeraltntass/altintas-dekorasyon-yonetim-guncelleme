@@ -274,6 +274,23 @@ code.ph{font-size:11.5px;background:var(--sunken);border:1px solid var(--line);b
   .top .grow{flex-basis:100%;order:-1}
 }
 @media (prefers-reduced-motion:no-preference){.btn,.chip{transition:border-color .12s,background .12s}}
+/* fiyat listesi ve ölçü föyü */
+.bolcu{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.bolcu b{color:var(--ink);font-weight:700}
+.bolcu input{width:74px;padding:5px 8px}
+.bolcu .bozet{margin-left:auto;font-variant-numeric:tabular-nums}
+.folcu{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);background:var(--sunken);border:1px dashed var(--line);border-radius:8px;padding:6px 8px}
+.folcu input{width:66px;padding:4px 7px;font-size:12px}
+.folcu select{width:auto;padding:4px 7px;font-size:12px}
+.folcu .fyad{font-weight:700;color:var(--ink)}
+.rz{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.rz.liste{color:var(--ok)} .rz.elle{color:var(--warn)} .rz.eski{color:var(--bad)}
+.fycard .tl.fark-bad span:last-child{color:var(--bad)} .fycard .tl.fark-ok span:last-child{color:var(--ok)}
+.fydurum{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.fydurum .st{font-size:12.5px;font-weight:700}
+.fydurum .st.onaylandi{color:var(--ok)} .fydurum .st.bekliyor{color:var(--warn)} .fydurum .st.geri,.fydurum .st.degisti{color:var(--bad)}
+.fydurum .btns{display:flex;gap:6px;flex-wrap:wrap}
+.fyitem .fymeta{font-size:12px;color:var(--muted);font-weight:600}
 </style>
 <link rel="stylesheet" href="kurumsal.css">
 
@@ -435,7 +452,7 @@ function newTeklif(){
     musteri:{ad:"", telefon:"", eposta:"", adres:"", kimlikNo:""}, proje:{ad:"", adres:""},
     giris:a.giris, gorunum:"genel", kdvOran:num(a.kdv), kdvGoster:"haric", genelGoturu:0, iskonto:0,
     bolumler:[], kosullar:String(a.kosullar || "").split("\n").map(s => s.trim()).filter(Boolean).map(t => ({t, on:true})),
-    odemePlani:clone(DEFAULT_ODEME), sozlesme:null
+    odemePlani:clone(DEFAULT_ODEME), sozlesme:null, fiyatOnayi:fyAcik()
   };
 }
 function latestRevs(){
@@ -448,7 +465,7 @@ let saveTimer = null; const dirty = new Set();
 function markDirty(t){ t.guncelleme = new Date().toISOString(); dirty.add(t.id); setSave("Kaydediliyor…"); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700); }
 async function flush(){
   const ids = [...dirty]; dirty.clear();
-  try { for (const id of ids){ const t = S.teklifler.find(x => x.id === id); if (t) await store.put("teklifler", t); } setSave("Kaydedildi"); }
+  try { for (const id of ids){ const t = S.teklifler.find(x => x.id === id); if (t){ try { await store.put("teklifler", t); } catch(err){ if (/durumuna geçemez|nedeni/i.test(err.message || "")){ toast(err.message); t.durum = "Taslak"; await store.put("teklifler", t); if (S.curId === t.id) render(); } else throw err; } if (fyOnayli(t)) fyDurumYenile(t.id, 300); } } setSave("Kaydedildi"); }
   catch(e){ ids.forEach(i => dirty.add(i)); setSave("Kaydedilemedi, tekrar denenecek"); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 4000); }
 }
 let ayarTimer = null;
@@ -475,7 +492,7 @@ function render(){
   const app = document.getElementById("app");
   const views = {list:viewList, edit:viewEdit, preview:viewPreview, contract:viewContract, contracts:viewContracts, library:viewLibrary, settings:viewSettings};
   if (!cur() && ["edit","preview","contract"].includes(S.view)) S.view = "list";
-  app.innerHTML = '<div class="shell">'+nav()+'<main class="main">'+(S.loaded ? views[S.view]() : '<p class="sub">Yükleniyor…</p>')+'</main></div>' + (S.libTarget != null ? libModal() : "");
+  app.innerHTML = '<div class="shell">'+nav()+'<main class="main">'+(S.loaded ? views[S.view]() : '<p class="sub">Yükleniyor…</p>')+'</main></div>' + (S.libTarget != null ? libModal() : "") + (S.fyTarget != null ? fyModal() : "");
   autoGrow(app);
 }
 function autoGrow(root){ root.querySelectorAll("textarea[data-grow]").forEach(t => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }); }
@@ -504,7 +521,8 @@ function inp(path, val, o){ o = o || {}; return '<input type="'+(o.type||"text")
 function fld(label, inner){ return '<label class="fld"><span>'+label+'</span>'+inner+'</label>'; }
 
 function viewEdit(){
-  const t = cur(); const c = calc(t);
+  const t = cur(); const c = calc(t); const fy = fyOnayli(t); const sc = S.showCost && !fy;
+  if (fy){ t.bolumler.forEach(b => { if (!b.olcu) b.olcu = {}; }); if (!FY.durum[t.id]) fyDurumYenile(t.id, 50); }
   const revs = S.teklifler.filter(x => x.no === t.no).sort((a,b) => a.rev - b.rev);
   const latest = revs[revs.length - 1].id === t.id;
   let h = '<div class="top"><button class="btn ghost" data-act="go" data-v="list">← Teklifler</button><div class="grow"><h1>'+esc(t.no)+' · Rev.'+t.rev+'</h1><div class="sub">'+(esc(t.musteri.ad) || "Yeni teklif")+(t.proje.ad ? " · "+esc(t.proje.ad) : "")+'</div></div>';
@@ -531,26 +549,27 @@ function viewEdit(){
   t.bolumler.forEach((b, bi) => {
     h += '<div class="bolum"><div class="bh"><span class="bn">'+two(bi+1)+'</span>'+inp("bolumler."+bi+".ad", b.ad, {cls:"bname", aria:"Bölüm adı"})
       + inp("bolumler."+bi+".goturu", b.goturu, {n:1, cls:"bgot", ph:"Götürü bölüm bedeli", aria:"Götürü bölüm bedeli"})
-      + (S.showCost ? inp("bolumler."+bi+".goturuMaliyet", b.goturuMaliyet, {n:1, cls:"bgot", ph:"Götürü bölüm maliyeti", aria:"Götürü bölüm maliyeti"}) : "")
+      + (sc ? inp("bolumler."+bi+".goturuMaliyet", b.goturuMaliyet, {n:1, cls:"bgot", ph:"Götürü bölüm maliyeti", aria:"Götürü bölüm maliyeti"}) : "")
       + '<span class="btot" data-calc="bolum:'+bi+'">'+money(bolumToplam(b))+'</span>'
-      + '<span><button class="icon" data-act="bup" data-b="'+bi+'" title="Yukarı taşı" aria-label="Bölümü yukarı taşı">↑</button><button class="icon" data-act="bdown" data-b="'+bi+'" title="Aşağı taşı" aria-label="Bölümü aşağı taşı">↓</button><button class="icon del" data-act="bdel" data-b="'+bi+'" title="Bölümü sil" aria-label="Bölümü sil">✕</button></span></div><div class="maddeler">';
+      + '<span><button class="icon" data-act="bup" data-b="'+bi+'" title="Yukarı taşı" aria-label="Bölümü yukarı taşı">↑</button><button class="icon" data-act="bdown" data-b="'+bi+'" title="Aşağı taşı" aria-label="Bölümü aşağı taşı">↓</button><button class="icon del" data-act="bdel" data-b="'+bi+'" title="Bölümü sil" aria-label="Bölümü sil">✕</button></span></div>'+(fy ? fyBolumHTML(b, bi) : "")+'<div class="maddeler">';
     b.maddeler.forEach((m, mi) => {
       const p = "bolumler."+bi+".maddeler."+mi+".";
       h += '<div class="madde"><span class="mn">'+(bi+1)+'.'+(mi+1)+'</span><div class="mtext">'
         + inp(p+"baslik", m.baslik, {cls:"mtitle", ph:"Kısa başlık (örn. Mutfak dolabı)", aria:"Madde başlığı"})
         + '<textarea data-k="'+p+'aciklama" data-grow rows="2" placeholder="Açıklama detayı: yapılacak iş, malzeme, marka ve model" aria-label="Açıklama">'+esc(m.aciklama)+'</textarea>'
         + secimHTML(m, p)
+        + (fy && (m.fiyatKalemId || num(m.birimFiyat)) ? fyMaddeHTML(m, b, p, bi, mi) : "")
         + inp(p+"not", m.not, {ph:"Not (isteğe bağlı, belgede italik görünür)", aria:"Not"})
         + '</div><div class="mprice">'
         + inp(p+"miktar", m.miktar, {n:1, ph:"Miktar", aria:"Miktar"})
         + '<select data-k="'+p+'birim" aria-label="Birim">'+BIRIMLER.map(u => '<option'+(m.birim===u?" selected":"")+'>'+u+'</option>').join("")+'</select>'
         + inp(p+"birimFiyat", m.birimFiyat, {n:1, ph:"Birim fiyat", aria:"Birim fiyat"})
-        + (S.showCost ? '<span class="cost">'+inp(p+"birimMaliyet", m.birimMaliyet, {n:1, ph:"Birim maliyet (iç)", aria:"Birim maliyet"})+'</span>' : "")
+        + (sc ? '<span class="cost">'+inp(p+"birimMaliyet", m.birimMaliyet, {n:1, ph:"Birim maliyet (iç)", aria:"Birim maliyet"})+'</span>' : "")
         + '<span class="mtut" data-calc="madde:'+bi+':'+mi+'">'+money(maddeTutar(m))+'</span>'
-        + (S.showCost ? '<span class="mkar" data-calc="mkar:'+bi+':'+mi+'">'+mkarText(m)+'</span>' : "") + '</div>'
+        + (sc ? '<span class="mkar" data-calc="mkar:'+bi+':'+mi+'">'+mkarText(m)+'</span>' : "") + '</div>'
         + '<div class="mctl"><button class="icon" data-act="mup" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi yukarı taşı" title="Yukarı">↑</button><button class="icon" data-act="mdown" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi aşağı taşı" title="Aşağı">↓</button><button class="icon" data-act="msave" data-b="'+bi+'" data-m="'+mi+'" aria-label="Kütüphaneye kaydet" title="Kütüphaneye kaydet">☆</button><button class="icon del" data-act="mdel" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi sil" title="Sil">✕</button></div></div>';
     });
-    h += '</div><div class="badd"><button class="btn sm" data-act="libopen" data-b="'+bi+'">+ Kütüphaneden madde</button><button class="btn sm ghost" data-act="madd" data-b="'+bi+'">+ Boş madde</button></div></div>';
+    h += '</div><div class="badd">'+(fy ? '<button class="btn sm dark" data-act="fyopen" data-b="'+bi+'">+ Fiyat listesinden</button>' : '')+'<button class="btn sm" data-act="libopen" data-b="'+bi+'">+ Kütüphaneden madde</button><button class="btn sm ghost" data-act="madd" data-b="'+bi+'">+ Boş madde</button></div></div>';
   });
   const used = new Set(t.bolumler.map(b => b.ad.toLocaleLowerCase("tr")));
   h += '<div class="addsec"><div class="row"><input type="text" id="newbolum" placeholder="Yeni bölüm adı" aria-label="Yeni bölüm adı"><button class="btn" data-act="badd">+ Bölüm ekle</button></div><div class="chips">'+BOLUM_ONERI.filter(n => !used.has(n.toLocaleLowerCase("tr"))).map(n => '<button class="chip" data-act="baddq" data-v="'+esc(n)+'">+ '+esc(n)+'</button>').join("")+'</div></div></section>';
@@ -580,15 +599,18 @@ function asideHTML(t, c){
     + '<div class="tl"><span>KDV %'+num(t.kdvOran)+'</span><span data-calc="kdv">'+money(c.kdv)+'</span></div>'
     + '<div class="tl big"><span>'+(t.kdvGoster==="dahil"?"GENEL TOPLAM":"GENEL TOPLAM (KDV HARİÇ)")+'</span><span data-calc="genel">'+money(t.kdvGoster==="dahil"?c.dahil:c.matrah)+'</span></div>'
     + '<div class="yazi" data-calc="yazi">Yalnız '+esc(yaziyla(t.kdvGoster==="dahil"?c.dahil:c.matrah))+'</div></section>'
-    + '<section class="card costcard"><h2>İç maliyet ve kâr <small>Müşteri görmez</small></h2>'
+    + (fyOnayli(t) ? '<section class="card fycard"><h2>Fiyat onayı <small>Müşteri görmez</small></h2><div data-fy="ozet">'+fyOzetHTML(t)+'</div>'
+      + fld("Fiyat farkının nedeni", '<textarea data-k="fiyatNeden" data-grow rows="2" placeholder="Örn. eski müşteri, malzemeyi kendisi aldı">'+esc(t.fiyatNeden || "")+'</textarea>')
+      + '<div class="fydurum" data-fy="durum">'+fyDurumHTML(t)+'</div></section>' : '<section class="card costcard"><h2>İç maliyet ve kâr <small>Müşteri görmez</small></h2>'
     + (S.showCost ? '<div class="tl"><span>Toplam maliyet</span><span data-calc="maliyet">'+money(c.maliyet)+'</span></div><div class="tl"><span>Kâr (KDV hariç)</span><span data-calc="kar">'+money(c.kar)+'</span></div><div class="tl"><span>Kâr oranı</span><span data-calc="marj" class="'+karCls(c.marj)+'">'+(c.maliyet ? "%"+fmt.format(c.marj) : "—")+'</span></div><div class="hint">Maliyeti madde bazında (birim maliyet) ya da bölüm bazında (götürü maliyet) girebilirsiniz.</div>' : '<div class="hint">Maliyet alanları gizli. Ekranı müşteriye gösterirken gizli tutun.</div>')
-    + '<button class="btn sm" data-act="togglecost">'+(S.showCost ? "Maliyet alanlarını gizle" : "Maliyet alanlarını göster")+'</button></section>'
+    + '<button class="btn sm" data-act="togglecost">'+(S.showCost ? "Maliyet alanlarını gizle" : "Maliyet alanlarını göster")+'</button></section>')
     + '<div class="savestate" style="text-align:right">'+(store.mode==="db"?"Değişiklikler otomatik kaydedilir.":"Değişiklikler bu tarayıcıya kaydedilir.")+'</div></aside>';
   return h;
 }
 
 function updateCalc(){
   const t = cur(); if (!t) return; const c = calc(t);
+  if (fyOnayli(t)){ const a = document.querySelector('[data-fy="ozet"]'); if (a) a.innerHTML = fyOzetHTML(t); }
   document.querySelectorAll("[data-calc]").forEach(el => {
     const [k, a, b] = el.dataset.calc.split(":");
     if (k === "madde"){ const m = t.bolumler[a] && t.bolumler[a].maddeler[b]; if (m) el.textContent = money(maddeTutar(m)); }
@@ -606,10 +628,149 @@ function updateCalc(){
     else if (k === "yazi") el.textContent = "Yalnız " + yaziyla(t.kdvGoster==="dahil"?c.dahil:c.matrah);
     else if (k === "fark"){ const fark = num(t.genelGoturu) > 0 && Math.abs(num(t.genelGoturu) - c.kalem) > 0.5 && c.kalem > 0; el.innerHTML = fark ? '<div class="warnbox">Götürü toplam kalem toplamından farklı. '+(t.gorunum!=="genel"?"Belgede bölüm/madde tutarları ile toplam tutmayacak.":"Müşteri yalnızca götürü toplamı görür.")+'</div>' : ""; }
     else if (k === "sz-odsum") el.innerHTML = szOdemeCheck(t);
+    else if (k === "rozet"){ const m = t.bolumler[a] && t.bolumler[a].maddeler[b]; if (m) el.innerHTML = fyRozet(m); }
+    else if (k === "bozet"){ const bo = t.bolumler[a]; if (bo) el.textContent = fyBolumOzet(bo); }
   });
 }
 
 function mkarText(m){ const t = maddeTutar(m), c = maddeMaliyet(m); if (!c) return "Maliyet girilmedi"; const k = t - c; return "Maliyet "+money(c)+" · kâr "+money(k)+(t > 0 ? " (%"+fmt.format(k / t * 100)+")" : ""); }
+/* ---------- fiyat listesi ve ölçü föyü ---------- */
+const FY = { api:null, kalemler:[], izin:[], durum:{}, yuklendi:false };
+const fyAcik = () => !!FY.api;
+const fyOnayli = t => !!(t && t.fiyatOnayi && fyAcik());
+const fyKalem = id => FY.kalemler.find(k => k.id === id);
+const fyOnaylar = () => FY.izin.includes("teklif.fiyat_onay");
+const fySatis = (k, sec) => { const ss = k.secenekler || []; const x = ss.find(o => o.ad === sec) || ss[0]; return x && x.satis != null ? x.satis / 100 : null; };
+const fyGun = iso => iso ? Math.floor((Date.now() - new Date(iso + "T12:00:00").getTime()) / 864e5) : null;
+const yuv2 = n => Math.round(n * 100) / 100;
+const fyKuralAd = {alan:"en × boy", cevre:"çevre × yükseklik", uzunluk:"uzunluk", adet:"adet"};
+async function fyListeYukle(){
+  if (!FY.api) return;
+  try { const r = await FY.api.liste(); FY.kalemler = r.kalemler || []; FY.izin = r.izinler || []; } catch(e){ FY.kalemler = []; }
+  FY.yuklendi = true;
+}
+/** Ölçüden miktar: fire ve asgari miktar dahil. */
+function fyMiktar(m, b){
+  const k = fyKalem(m.fiyatKalemId); if (!k) return null;
+  const o = m.olcu || {}, bo = b.olcu || {};
+  const en = num(o.a) || num(bo.en), boy = num(o.b) || num(bo.boy), h = num(o.h) || num(bo.yukseklik), adet = num(o.adet) || 1;
+  let q = 0;
+  if (k.kural === "alan") q = en * boy * adet;
+  else if (k.kural === "cevre") q = Math.max(0, 2 * (en + boy) * h - (k.bosluk_dus ? num(o.bosluk !== undefined && o.bosluk !== "" && o.bosluk !== 0 ? o.bosluk : bo.bosluk) : 0));
+  else if (k.kural === "uzunluk") q = num(o.a) * adet;
+  else q = num(o.adet) || 1;
+  if (!q) return 0;
+  q = q * (1 + num(k.fire) / 100);
+  if (num(k.asgari_miktar)) q = Math.max(q, num(k.asgari_miktar));
+  return yuv2(q);
+}
+const fyElle = m => m.listeFiyat != null && Math.abs(num(m.birimFiyat) - num(m.listeFiyat)) > 0.004;
+/** Ölçü ya da seçenek değişince miktarı ve liste fiyatını yeniden yazar (elle değiştirilmiş fiyata dokunmaz). */
+function fyUygula(m, b){
+  const k = fyKalem(m.fiyatKalemId); if (!k) return;
+  const elle = fyElle(m);
+  const q = fyMiktar(m, b); if (q != null && (m.olcu && Object.values(m.olcu).some(v => num(v)) || b.olcu && Object.values(b.olcu).some(v => num(v)) || k.kural === "adet")) m.miktar = q;
+  const s = fySatis(k, m.secenek); if (s == null) return;
+  let bf = s; const at = num(k.asgari_tutar) / 100;
+  if (at && num(m.miktar) > 0 && num(m.miktar) * s < at) bf = yuv2(at / num(m.miktar));
+  m.listeFiyat = bf;
+  if (!elle) m.birimFiyat = bf;
+}
+function fyListeToplam(t){
+  let l = 0;
+  (t.bolumler || []).forEach(b => (b.maddeler || []).forEach(m => {
+    const k = m.fiyatKalemId && fyKalem(m.fiyatKalemId); const s = k ? fySatis(k, m.secenek) : null;
+    l += s != null ? Math.max(num(m.miktar) * s, num(k.asgari_tutar) / 100) : num(m.miktar) * num(m.birimFiyat);
+  }));
+  return l;
+}
+function fySapma(t){ const l = fyListeToplam(t), v = calc(t).matrah; return l > 0 ? v / l - 1 : null; }
+function fyNedenEksik(t){ const sp = fySapma(t); return sp != null && sp < -0.10 && !String(t.fiyatNeden || "").trim(); }
+function fyHazir(t){ const d = FY.durum[t.id]; return !fyOnayli(t) || (d && d.durum === "onaylandi"); }
+function fyRozet(m){
+  if (!m.fiyatKalemId) return num(m.birimFiyat) ? '<span class="rz elle" title="Fiyat listesinde yok, elle yazıldı">Elle</span>' : "";
+  const k = fyKalem(m.fiyatKalemId); if (!k) return '<span class="rz eski">Listede yok</span>';
+  const g = fyGun(k.son_guncelleme);
+  return (fyElle(m) ? '<span class="rz elle" title="Liste fiyatı '+money(num(m.listeFiyat))+'">Elle · liste '+money(num(m.listeFiyat))+'</span>' : '<span class="rz liste">Liste</span>')
+    + (g != null && g > 90 ? ' <span class="rz eski" title="Fiyat 90 günden eski">Fiyat '+g+' gün önce</span>' : "");
+}
+function fyBolumOzet(b){ const o = b.olcu || {}; const en = num(o.en), boy = num(o.boy), h = num(o.yukseklik); if (!en || !boy) return "Ölçü girilmedi"; return "Zemin "+fmt.format(en*boy)+" m²"+(h ? " · Duvar "+fmt.format(Math.max(0, 2*(en+boy)*h - num(o.bosluk)))+" m²" : ""); }
+function fyBolumHTML(b, bi){
+  const o = b.olcu || {}; const p = "bolumler."+bi+".olcu.";
+  return '<div class="bolcu"><b>Mahal ölçüsü</b> En '+inp(p+"en", o.en, {n:1, ph:"m", aria:"En (m)"})+' Boy '+inp(p+"boy", o.boy, {n:1, ph:"m", aria:"Boy (m)"})+' Yükseklik '+inp(p+"yukseklik", o.yukseklik, {n:1, ph:"m", aria:"Yükseklik (m)"})+' Kapı/pencere boşluğu '+inp(p+"bosluk", o.bosluk, {n:1, ph:"m²", aria:"Boşluk (m²)"})+'<span class="bozet" data-calc="bozet:'+bi+'">'+fyBolumOzet(b)+'</span></div>';
+}
+function fyMaddeHTML(m, b, p, bi, mi){
+  const k = fyKalem(m.fiyatKalemId); const o = m.olcu || {}; const bo = b.olcu || {};
+  if (!k) return '<div class="folcu">'+fyRozet(m)+'</div>';
+  const f = (key, ph, aria) => inp(p+"olcu."+key, o[key], {n:1, ph:ph, aria:aria});
+  let h = '<div class="folcu"><span class="fyad">'+esc(k.ad)+'</span>';
+  if ((k.secenekler || []).length > 1) h += '<select data-k="'+p+'secenek" aria-label="Seçenek">'+k.secenekler.map(x => '<option'+(m.secenek===x.ad?" selected":"")+'>'+esc(x.ad)+'</option>').join("")+'</select>';
+  if (k.kural === "alan") h += 'En '+f("a", numIn(bo.en) || "m", "En")+' Boy '+f("b", numIn(bo.boy) || "m", "Boy")+' Adet '+f("adet", "1", "Adet");
+  else if (k.kural === "cevre") h += 'En '+f("a", numIn(bo.en) || "m", "En")+' Boy '+f("b", numIn(bo.boy) || "m", "Boy")+' Yük. '+f("h", numIn(bo.yukseklik) || "m", "Yükseklik")+(k.bosluk_dus ? ' Boşluk '+f("bosluk", numIn(bo.bosluk) || "m²", "Boşluk") : "");
+  else if (k.kural === "uzunluk") h += 'Uzunluk '+f("a", "m", "Uzunluk")+' Adet '+f("adet", "1", "Adet");
+  else h += 'Adet '+f("adet", "1", "Adet");
+  h += (num(k.fire) ? ' <span title="Fire">+%'+fmt.format(num(k.fire))+' fire</span>' : "") + ' <span data-calc="rozet:'+bi+':'+mi+'">'+fyRozet(m)+'</span></div>';
+  return h;
+}
+function fyOzetHTML(t){
+  const c = calc(t), l = fyListeToplam(t), sp = fySapma(t), d = FY.durum[t.id] || {};
+  let elle = 0, listede = 0; (t.bolumler||[]).forEach(b => (b.maddeler||[]).forEach(m => { if (m.fiyatKalemId && !fyElle(m)) listede++; else if (num(m.birimFiyat) || m.fiyatKalemId) elle++; }));
+  let h = '<div class="tl"><span>Fiyat listesinden</span><span>'+money(l)+'</span></div>'
+    + '<div class="tl"><span>Teklif (KDV hariç)</span><span>'+money(c.matrah)+'</span></div>'
+    + (sp != null ? '<div class="tl '+(sp < -0.10 ? "fark-bad" : "fark-ok")+'"><span>Listeye göre fark</span><span>'+(sp >= 0 ? "+%" : "−%")+fmt.format(Math.abs(sp * 100))+'</span></div>' : "")
+    + '<div class="hint">'+listede+' kalem listeden, '+elle+' kalem elle fiyatlı.'+(num(t.genelGoturu) > 0 ? " Götürü toplam kullanılıyor." : "")+'</div>';
+  if (fyNedenEksik(t)) h += '<div class="warnbox">Teklif listeden %'+fmt.format(-sp * 100)+' düşük. Nedeni yazılmadan onaylanamaz.</div>';
+  if (d.kar_gor && d.maliyet != null){ const mal = d.maliyet / 100, kar = c.matrah - mal; h += '<div class="tl"><span>Tahmini maliyet</span><span>'+money(mal)+'</span></div><div class="tl"><span>Kâr</span><span class="'+karCls(c.matrah ? kar / c.matrah * 100 : 0)+'">'+money(kar)+(c.matrah ? " (%"+fmt.format(kar / c.matrah * 100)+")" : "")+'</span></div>'; }
+  return h;
+}
+function fyDurumHTML(t){
+  const d = FY.durum[t.id]; const tr = iso => iso ? new Date(iso).toLocaleString("tr-TR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}) : "";
+  if (!d) return '<div class="hint">Onay durumu yükleniyor…</div>';
+  const st = {yok:"Onaya gönderilmedi", bekliyor:"Onay bekliyor"+(d.gonderen ? " · "+d.gonderen+" "+tr(d.gonderme) : ""), onaylandi:"Fiyat onaylandı · "+(d.onaylayan||"")+" "+tr(d.onay_zamani)+(d.otomatik ? " (kendi teklifi)" : ""), geri:"Ölçüye geri gönderildi", degisti:"Onaydan sonra fiyat değişti, yeniden onay gerekli"}[d.durum] || d.durum;
+  let h = '<div class="st '+esc(d.durum)+'">'+esc(st)+'</div>' + (d.notu ? '<div class="hint">Not: '+esc(d.notu)+'</div>' : "");
+  h += '<input type="text" id="fynot" placeholder="Not (geri gönderirken zorunlu)" aria-label="Onay notu"><div class="btns">';
+  if (fyOnaylar()) h += (d.durum !== "onaylandi" ? '<button class="btn sm dark" data-act="fyonayla">Fiyatı onayla</button>' : "") + '<button class="btn sm" data-act="fygeri">Ölçüye geri gönder</button>';
+  else if (d.durum !== "onaylandi" && d.durum !== "bekliyor") h += '<button class="btn sm dark" data-act="fygonder">Onaya gönder</button>';
+  return h + '<button class="btn sm ghost" data-act="fyyenile" title="Durumu yenile">↻</button></div>';
+}
+function fyCiz(t){
+  const a = document.querySelector('[data-fy="ozet"]'); if (a) a.innerHTML = fyOzetHTML(t);
+  const b = document.querySelector('[data-fy="durum"]'); if (b && !(document.activeElement && document.activeElement.id === "fynot")) b.innerHTML = fyDurumHTML(t);
+}
+const fyTimers = {};
+function fyDurumYenile(id, gecikme){
+  clearTimeout(fyTimers[id]);
+  fyTimers[id] = setTimeout(async () => {
+    try { FY.durum[id] = await FY.api.durum(id); } catch(e){ return; }
+    const t = cur(); if (t && t.id === id && S.view === "edit") fyCiz(t);
+  }, gecikme || 0);
+}
+async function fyKaydetBekle(){ clearTimeout(saveTimer); if (dirty.size) await flush(); if (dirty.size) throw new Error("Teklif kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin."); }
+async function fyIslem(t, islem){
+  const not = ((document.getElementById("fynot") || {}).value || "").trim();
+  if (islem === "geri" && !not){ toast("Geri gönderirken ne düzeltileceğini nota yazın"); const n = document.getElementById("fynot"); if (n) n.focus(); return false; }
+  if (islem !== "geri" && fyNedenEksik(t)){ toast("Listeden %10'dan fazla düşük: önce fiyat farkının nedenini yazın"); return false; }
+  try {
+    await fyKaydetBekle();
+    await FY.api[islem](t.id, not || null);
+    FY.durum[t.id] = await FY.api.durum(t.id);
+    toast({gonder:"Ahmet Bey'in onayına gönderildi", onayla:"Fiyat onaylandı", geri:"Ölçüye geri gönderildi"}[islem]);
+    fyCiz(t); return true;
+  } catch(e){ toast(e.message || "İşlem yapılamadı"); return false; }
+}
+function fyModal(){
+  const q = (S.fyQ || "").toLocaleLowerCase("tr"), grup = S.fyGrup || "Tümü"; const bo = cur() && cur().bolumler[S.fyTarget];
+  const gruplar = [...new Set(FY.kalemler.map(k => k.grup || "Diğer"))].sort((a,b) => a.localeCompare(b, "tr"));
+  const items = FY.kalemler.filter(k => (grup === "Tümü" || (k.grup || "Diğer") === grup) && (!q || [k.ad, k.grup].join(" ").toLocaleLowerCase("tr").includes(q)));
+  let h = '<div class="modal" data-act="fyclose-bg"><div class="box" role="dialog" aria-modal="true" aria-label="Fiyat listesi"><div class="mh"><h3>Fiyat listesinden · '+esc(bo ? bo.ad : "")+'</h3><button class="icon" data-act="fyclose" aria-label="Kapat">✕</button></div><div class="ms"><input type="text" id="fyq" placeholder="Ara: parke, boya, dolap…" value="'+esc(S.fyQ || "")+'" aria-label="Fiyat listesinde ara"><div class="chips">'+["Tümü"].concat(gruplar).map(g => '<button class="chip '+(grup===g?"on":"")+'" data-act="fygrup" data-v="'+esc(g)+'">'+esc(g)+'</button>').join("")+'</div></div><div class="ml">';
+  if (!FY.kalemler.length) h += '<div class="empty" style="margin:10px"><b>Fiyat listesi boş</b><span>Üstteki "Fiyat listesi" sekmesinden iş kalemlerini ve fiyatlarını girin.</span></div>';
+  let last = null;
+  items.forEach(k => { if ((k.grup||"Diğer") !== last){ last = k.grup || "Diğer"; h += '<div class="libgroup">'+esc(last)+'</div>'; } const s = fySatis(k); const g = fyGun(k.son_guncelleme);
+    h += '<button class="libitem fyitem" data-act="fypick" data-id="'+k.id+'"><b>'+esc(k.ad)+(s != null ? ' <span style="font-weight:600">· '+money(s)+' / '+esc(k.birim)+'</span>' : ' <span class="rz eski">fiyat yok</span>')+'</b><span class="fymeta">Miktar: '+esc(fyKuralAd[k.kural] || k.kural)+(num(k.fire) ? " · fire %"+fmt.format(num(k.fire)) : "")+((k.secenekler||[]).length > 1 ? " · "+k.secenekler.map(x => x.ad).join(" / ") : "")+(g != null && g > 90 ? " · fiyat "+g+" gün önce güncellendi" : "")+'</span></button>'; });
+  if (FY.kalemler.length && !items.length) h += '<p class="sub" style="padding:12px">Aramaya uyan kalem yok.</p>';
+  return h + '</div></div></div>';
+}
+
 function karCls(marj){ return marj >= 20 ? "kar-ok" : marj >= 10 ? "kar-low" : "kar-bad"; }
 
 /* ---------- belge ---------- */
@@ -809,6 +970,10 @@ function svgToPng(src, size){
 }
 async function makePdf(kind){
   const t = cur(); const el = document.getElementById("docEl"); if (!el || !t) return;
+  if (kind !== "sozlesme" && fyOnayli(t) && !fyHazir(t)){
+    if (!fyOnaylar()){ toast("Bu teklifin fiyatı henüz onaylanmadı. Teklif ekranındaki \"Onaya gönder\" ile Ahmet Bey'e gönderin."); return; }
+    if (!(await fyIslem(t, "onayla"))) return;
+  }
   if (!window.html2pdf){ toast("PDF aracı yüklenemedi. Sayfayı yenileyip tekrar deneyin."); return; }
   await getDl();
   if (!S.dl){ toast("Bu görünümde dosya indirme kullanılamıyor."); return; }
@@ -873,7 +1038,19 @@ app.addEventListener("click", async e => {
     case "filter": S.filter = el.dataset.v; render(); return;
     case "preview": S.view = "preview"; render(); window.scrollTo(0,0); return;
     case "contract": ensureSz(t); markDirty(t); S.view = "contract"; render(); window.scrollTo(0,0); return;
-    case "approve": t.durum = "Onaylandı"; markDirty(t); render(); return;
+    case "approve": if (!fyDurumIzin(t, "Onaylandı")) return; t.durum = "Onaylandı"; markDirty(t); render(); return;
+    case "fyopen": S.fyTarget = bi; S.fyQ = ""; S.fyGrup = "Tümü"; render(); { const q = document.getElementById("fyq"); if (q) q.focus(); } fyListeYukle().then(() => { if (S.fyTarget != null) render(); }); return;
+    case "fyclose": S.fyTarget = null; render(); return;
+    case "fyclose-bg": if (e.target === el){ S.fyTarget = null; render(); } return;
+    case "fygrup": S.fyGrup = el.dataset.v; render(); return;
+    case "fypick": { const k = fyKalem(el.dataset.id); const bo = t.bolumler[S.fyTarget]; if (!k || !bo) return; const x = S.kutuphane.find(y => y.id === k.kutuphane_id);
+      const md = {id:uid(), baslik:(x && x.baslik) || k.ad, aciklama:(x && x.aciklama) || "", not:"", miktar:1, birim:k.birim || "adet", birimFiyat:0, fiyatKalemId:k.id, secenek:((k.secenekler||[])[0] || {}).ad || "Standart", olcu:{}};
+      const g = optGroups(md.aciklama); if (g.length){ md.sablon = md.aciklama; md.secimler = g.map(o => o[0]); md.aciklama = fillOpts(md.sablon, md.secimler); }
+      fyUygula(md, bo); bo.maddeler.push(md); markDirty(t); toast("Eklendi: " + k.ad + (fySatis(k, md.secenek) == null ? " (listede fiyatı yok)" : "")); S.fyTarget = null; render(); return; }
+    case "fygonder": await fyIslem(t, "gonder"); return;
+    case "fyonayla": await fyIslem(t, "onayla"); return;
+    case "fygeri": await fyIslem(t, "geri"); return;
+    case "fyyenile": await fyListeYukle(); fyDurumYenile(t.id); return;
     case "gorunum": t.gorunum = el.dataset.v; markDirty(t); render(); return;
     case "revize": { const n = clone(t); n.id = uid(); n.rev = Math.max(...S.teklifler.filter(x => x.no === t.no).map(x => x.rev)) + 1; n.durum = "Taslak"; n.sozlesme = null; n.tarih = today(); n.olusturma = new Date().toISOString(); S.teklifler.push(n); S.curId = n.id; markDirty(n); render(); toast("Rev."+n.rev+" oluşturuldu; Rev."+t.rev+" olduğu gibi saklanıyor"); return; }
     case "tdel": {
@@ -906,7 +1083,7 @@ app.addEventListener("click", async e => {
     case "szoreset": { const c = calc(t); t.sozlesme.odemeler = t.odemePlani.map(o => ({tarih:"", yontem:"Havale / EFT", tutar:Math.round(c.odemeBaz*num(o.oran)/100*100)/100, aciklama:o.aciklama})); markDirty(t); render(); return; }
     case "pdf": makePdf(el.dataset.kind); return;
     case "togglecost": S.showCost = !S.showCost; try { localStorage.setItem("altintas_showCost", S.showCost ? "1" : "0"); } catch(err){} render(); return;
-    case "copy": { const n = clone(t); n.id = uid(); n.no = nextNo("ALT", S.teklifler, x => x.no); n.rev = 1; n.durum = "Taslak"; n.sozlesme = null; n.tarih = today(); n.olusturma = new Date().toISOString(); n.musteri = {ad:"", telefon:"", eposta:"", adres:"", kimlikNo:""}; n.proje = {ad:t.proje.ad, adres:""}; S.teklifler.push(n); S.curId = n.id; markDirty(n); render(); window.scrollTo(0,0); toast(t.no+" kopyalandı: "+n.no+". Müşteri bilgilerini girin."); return; }
+    case "copy": { const n = clone(t); n.id = uid(); n.no = nextNo("ALT", S.teklifler, x => x.no); n.rev = 1; n.durum = "Taslak"; n.sozlesme = null; n.tarih = today(); n.olusturma = new Date().toISOString(); n.musteri = {ad:"", telefon:"", eposta:"", adres:"", kimlikNo:""}; n.proje = {ad:t.proje.ad, adres:""}; n.fiyatOnayi = fyAcik(); delete n.fiyatNeden; S.teklifler.push(n); S.curId = n.id; markDirty(n); render(); window.scrollTo(0,0); toast(t.no+" kopyalandı: "+n.no+". Müşteri bilgilerini girin."); return; }
     case "csv": {
       const rows = [["Teklif no","Sürüm","Durum","Tarih","Müşteri","Telefon","E-posta","Proje","Proje adresi","Tutar (KDV hariç)","KDV","Tutar (KDV dahil)","Maliyet","Kâr","Kâr %","Sözleşme no"]];
       latestRevs().forEach(x => { const c = calc(x); rows.push([x.no, x.rev, x.durum, trDate(x.tarih), x.musteri.ad, x.musteri.telefon, x.musteri.eposta, x.proje.ad, x.proje.adres, fmt.format(c.matrah), fmt.format(c.kdv), fmt.format(c.dahil), c.maliyet ? fmt.format(c.maliyet) : "", c.maliyet ? fmt.format(c.kar) : "", c.maliyet ? fmt.format(c.marj) : "", x.sozlesme && x.sozlesme.no || ""]); });
@@ -925,11 +1102,20 @@ app.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.id === "newbolum"){ e.preventDefault(); document.querySelector('[data-act="badd"]').click(); }
   if (e.key === "Enter" && e.target.id === "newkosul"){ e.preventDefault(); document.querySelector('[data-act="kadd"]').click(); }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && S.libTarget != null){ S.libTarget = null; render(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && (S.libTarget != null || S.fyTarget != null)){ S.libTarget = null; S.fyTarget = null; render(); } });
 
+/** Gönderildi / Onaylandı durumuna geçiş fiyat onayı ister (onay yetkilisinin kendi teklifi kaydederken onaylanır). */
+function fyDurumIzin(t, yeni){
+  if (!fyOnayli(t) || !["Gönderildi","Onaylandı"].includes(yeni) || fyHazir(t)) return true;
+  if (!fyOnaylar()){ toast("Önce fiyatın onaylanması gerekiyor. Sağdaki \"Fiyat onayı\" kartından onaya gönderin."); return false; }
+  if (fyNedenEksik(t)){ toast("Listeden %10'dan fazla düşük: önce fiyat farkının nedenini yazın"); return false; }
+  return true;
+}
 function onField(e){
   const el = e.target;
   if (el.id === "q"){ S.q = el.value; const pos = el.selectionStart; render(); const q = document.getElementById("q"); q.focus(); q.setSelectionRange(pos, pos); return; }
+  if (el.id === "fyq"){ S.fyQ = el.value; const pos = el.selectionStart; render(); const q = document.getElementById("fyq"); if (q){ q.focus(); q.setSelectionRange(pos, pos); } return; }
+  if (el.id === "fynot") return;
   if (el.id === "libq" || el.id === "libq2"){ S.libQ = el.value; const pos = el.selectionStart, id = el.id; render(); const q = document.getElementById(id); if (q){ q.focus(); q.setSelectionRange(pos, pos); } return; }
   if (el.dataset.grow != null){ el.style.height = "auto"; el.style.height = (el.scrollHeight + 2) + "px"; }
   const val = el.type === "checkbox" ? el.checked : (el.dataset.n ? num(el.value) : el.value);
@@ -937,7 +1123,16 @@ function onField(e){
   const k = el.dataset.k; if (!k) return;
   if (k.startsWith("lib.")){ const [, id, key] = k.split("."); const item = S.kutuphane.find(x => x.id === id); if (item){ item[key] = val; saveLib(item); } return; }
   const t = cur(); if (!t) return;
+  if (k === "durum" && !fyDurumIzin(t, val)){ el.value = t.durum; return; }
+  if (/\.olcu\./.test(k)){ const kk = k.split("."); const hedef = getPath(t, kk.slice(0, kk.indexOf("olcu")).join(".")); if (hedef && !hedef.olcu) hedef.olcu = {}; }
   setPath(t, k, val);
+  if (fyOnayli(t)){
+    const fm = k.match(/^bolumler\.(\d+)\.(?:olcu\.|maddeler\.(\d+)\.(olcu\.|secenek))/);
+    if (fm){ const b = t.bolumler[+fm[1]]; const hedef = fm[2] != null ? [[b.maddeler[+fm[2]], +fm[2]]] : b.maddeler.map((m, i) => [m, i]).filter(x => x[0].fiyatKalemId);
+      hedef.forEach(([m, i]) => { fyUygula(m, b); const p = "bolumler."+fm[1]+".maddeler."+i+".";
+        ["miktar","birimFiyat"].forEach(f => { const inpEl = document.querySelector('[data-k="'+p+f+'"]'); if (inpEl && inpEl !== el) inpEl.value = numIn(m[f]); }); });
+      markDirty(t); if (fm[3] === "secenek") { render(); return; } updateCalc(); return; }
+  }
   const sm = k.match(/^bolumler\.(\d+)\.maddeler\.(\d+)\.(secimler|aciklama)/);
   if (sm){ const m = t.bolumler[+sm[1]].maddeler[+sm[2]];
     if (sm[3] === "secimler"){ m.aciklama = fillOpts(m.sablon, m.secimler); markDirty(t); render(); return; }
@@ -954,6 +1149,8 @@ app.addEventListener("change", e => {
 (async function boot(){
   render();
   await store.init();
+  try { FY.api = window.claude && window.claude.use ? await window.claude.use("fiyat") : null; } catch(e){ FY.api = null; }
+  await fyListeYukle();
   try {
     const [t, k, a] = await Promise.all([store.list("teklifler"), store.list("kutuphane"), store.list("ayarlar")]);
     S.teklifler = t; S.kutuphane = k; S.ayar = mergeAyar(a.find(x => x.id === "firma"));
