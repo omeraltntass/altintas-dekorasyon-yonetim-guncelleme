@@ -162,6 +162,10 @@ table.list tbody tr:hover td{background:var(--sunken)}
 .modal .mh h3{margin:0;font:var(--w-head) 20px var(--f-head)}
 .modal .ms{padding:12px 18px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
 .modal .ml{overflow:auto;padding:8px 10px}
+.bolum.bos{opacity:.8}.bolum.bos .maddeler{display:none}.bolum.bos .badd{padding-top:4px}
+.lkod{display:inline-block;justify-self:start;width:max-content;font:600 11.5px var(--f-ui, inherit);color:#2e4a66;background:#edf1f5;border-radius:5px;padding:0 6px;margin-top:4px;white-space:nowrap}
+.libtable .madde.arsivde{opacity:.65}
+.libtable .mtext select{width:100%}
 .libitem{all:unset;cursor:pointer;display:grid;gap:3px;padding:10px 10px;border-radius:8px;width:100%;box-sizing:border-box}
 .libitem:hover,.libitem:focus-visible{background:var(--sunken)}
 .libitem b{font-size:13.5px}
@@ -343,7 +347,28 @@ function logoHTML(onDark){
 /* ---------- varsayılanlar (Excel'den bağımsız) ---------- */
 const BIRIMLER = ["gtr","adet","m²","mtül","m³","takım","kg","set"];
 const DURUMLAR = ["Taslak","Gönderildi","Revizyon istendi","Onaylandı","Reddedildi"];
-const BOLUM_ONERI = ["Yıkım ve hazırlık","Tesisat","Elektrik","Duvar ve tavan","Zemin","Mutfak","Banyo ve WC","Salon","Yatak odası","Mobilya ve dolap","Kapı ve pencere","Aydınlatma","Genel giderler"];
+/* Altıntaş bölüm sırası (14.12.2026): sahadaki iş sırası. Her kütüphane maddesi bir bölüme aittir (x.bolum = kod). */
+const BOLUMLER = [
+  {kod:"01", onek:"KRM", ad:"Kırım, söküm ve hazırlık"}, {kod:"02", onek:"DVR", ad:"Duvar, alçı ve sıva"},
+  {kod:"03", onek:"TES", ad:"Sıhhi tesisat ve ısıtma"}, {kod:"04", onek:"ELK", ad:"Elektrik ve zayıf akım"},
+  {kod:"05", onek:"TVN", ad:"Asma tavan ve aydınlatma"}, {kod:"06", onek:"ZMN", ad:"Zemin"},
+  {kod:"07", onek:"BNY", ad:"Banyo ve WC"}, {kod:"08", onek:"MTF", ad:"Mutfak"},
+  {kod:"09", onek:"MOB", ad:"Mobilya ve dolaplar"}, {kod:"10", onek:"KPI", ad:"Kapı, pencere ve balkon"},
+  {kod:"11", onek:"BOY", ad:"Boya ve son kat"}, {kod:"12", onek:"GNL", ad:"Genel giderler ve teslim"}];
+const COGALAN = ["07","08","09"]; // birden çok kez eklenebilen bölümler (Banyo · Ebeveyn gibi)
+const trl = v => String(v || "").trim().toLocaleLowerCase("tr");
+function bolumTanim(kod){ return BOLUMLER.find(b => b.kod === kod) || null; }
+/* Teklif bölümünün kodu: yeni tekliflerde b.kod, eskilerde adından tahmin */
+function bolumKodu(b){ if (b && b.kod) return b.kod; const a = trl(b && b.ad).split(" · ")[0]; const m = BOLUMLER.find(x => trl(x.ad) === a); return m ? m.kod : ""; }
+/* Kütüphane maddesinin bölümü: x.bolum, yoksa grup adından */
+function libBolum(x){ if (x.bolum && bolumTanim(x.bolum)) return x.bolum; const m = BOLUMLER.find(b => trl(b.ad) === trl(x.grup)); return m ? m.kod : ""; }
+function yeniBolum(kod, ek){ const d = bolumTanim(kod); return {id:uid(), ad:(d.ad + (ek ? " · " + ek : "")).toLocaleUpperCase("tr"), kod, goturu:0, maddeler:[]}; }
+/* Kodu olan bölümü sıraya uygun yere koyar, yerini döner */
+function bolumEkle(t, b){ let at = t.bolumler.length; for (let i = t.bolumler.length - 1; i >= 0; i--){ const k = bolumKodu(t.bolumler[i]); if (k && k <= b.kod){ at = i + 1; break; } if (k && k > b.kod) at = i; } t.bolumler.splice(at, 0, b); return at; }
+/* Belgede yalnız içi dolu bölümler görünür, numaralar bunlara göre verilir */
+function doluBolumler(t){ return t.bolumler.filter(b => b.maddeler.length || num(b.goturu) || num(b.goturuMaliyet)); }
+/* Kütüphanede bölüm içinde sıradaki kod: KRM-07 */
+function sonrakiKod(kod){ const d = bolumTanim(kod); if (!d) return ""; let max = 0; S.kutuphane.forEach(x => { const m = new RegExp("^" + d.onek + "-(\\d+)$").exec(x.kod || ""); if (m) max = Math.max(max, +m[1]); }); return d.onek + "-" + String(max + 1).padStart(2, "0"); }
 const DEFAULT_KOSULLAR = [
   "Fiyatlarımıza KDV dahil değildir.",
   "Teklifte yazılı olmayan malzeme, aksesuar ve işler kapsam dışıdır.",
@@ -452,7 +477,7 @@ function newTeklif(){
     tarih:today(), gecerlilik:num(a.gecerlilik) || 15, hazirlayan:S.ayar.firma.yetkili || "",
     musteri:{ad:"", telefon:"", eposta:"", adres:"", kimlikNo:""}, proje:{ad:"", adres:""},
     giris:a.giris, gorunum:"genel", kdvOran:num(a.kdv), kdvGoster:"haric", genelGoturu:0, iskonto:0,
-    bolumler:[], kosullar:String(a.kosullar || "").split("\n").map(s => s.trim()).filter(Boolean).map(t => ({t, on:true})),
+    bolumler:BOLUMLER.map(b => yeniBolum(b.kod)), kosullar:String(a.kosullar || "").split("\n").map(s => s.trim()).filter(Boolean).map(t => ({t, on:true})),
     odemePlani:clone(DEFAULT_ODEME), sozlesme:null, fiyatOnayi:fyAcik()
   };
 }
@@ -555,10 +580,10 @@ function viewEdit(){
     + fld("Hazırlayan", inp("hazirlayan", t.hazirlayan))
     + '</div>' + fld("Giriş metni", '<textarea data-k="giris" data-grow rows="2">'+esc(t.giris)+'</textarea>') + '</section>';
   // bölümler
-  h += '<section class="card"><h2>Bölümler ve maddeler <small>'+t.bolumler.length+' bölüm · '+t.bolumler.reduce((s,b)=>s+b.maddeler.length,0)+' madde</small></h2>';
+  h += '<section class="card"><h2>Bölümler ve maddeler <small>'+doluBolumler(t).length+' / '+t.bolumler.length+' bölüm dolu · '+t.bolumler.reduce((s,b)=>s+b.maddeler.length,0)+' madde</small></h2>';
   if (!t.bolumler.length) h += '<div class="empty" style="padding:24px"><b>Bölüm ekleyerek başlayın</b><span>Bölüm bir oda (Mutfak) ya da bir iş grubu (Tesisat) olabilir. Maddeler bölümlerin içine yazılır.</span></div>';
   t.bolumler.forEach((b, bi) => {
-    h += '<div class="bolum"><div class="bh"><span class="bn">'+two(bi+1)+'</span>'+inp("bolumler."+bi+".ad", b.ad, {cls:"bname", aria:"Bölüm adı"})
+    h += '<div class="bolum'+(b.maddeler.length || num(b.goturu) ? "" : " bos")+'"><div class="bh"><span class="bn">'+two(bi+1)+'</span>'+inp("bolumler."+bi+".ad", b.ad, {cls:"bname", aria:"Bölüm adı"})
       + inp("bolumler."+bi+".goturu", b.goturu, {n:1, cls:"bgot", ph:"Götürü bölüm bedeli", aria:"Götürü bölüm bedeli"})
       + (sc ? inp("bolumler."+bi+".goturuMaliyet", b.goturuMaliyet, {n:1, cls:"bgot", ph:"Götürü bölüm maliyeti", aria:"Götürü bölüm maliyeti"}) : "")
       + '<span class="btot" data-calc="bolum:'+bi+'">'+money(bolumToplam(b))+'</span>'
@@ -582,8 +607,9 @@ function viewEdit(){
     });
     h += '</div><div class="badd">'+(fy ? '<button class="btn sm dark" data-act="fyopen" data-b="'+bi+'">+ Fiyat listesinden</button>' : '')+'<button class="btn sm" data-act="libopen" data-b="'+bi+'">+ Kütüphaneden madde</button><button class="btn sm ghost" data-act="madd" data-b="'+bi+'">+ Boş madde</button></div></div>';
   });
-  const used = new Set(t.bolumler.map(b => b.ad.toLocaleLowerCase("tr")));
-  h += '<div class="addsec"><div class="row"><input type="text" id="newbolum" placeholder="Yeni bölüm adı" aria-label="Yeni bölüm adı"><button class="btn" data-act="badd">+ Bölüm ekle</button></div><div class="chips">'+BOLUM_ONERI.filter(n => !used.has(n.toLocaleLowerCase("tr"))).map(n => '<button class="chip" data-act="baddq" data-v="'+esc(n)+'">+ '+esc(n)+'</button>').join("")+'</div></div></section>';
+  const used = new Set(t.bolumler.map(bolumKodu).filter(Boolean));
+  if (t.bolumler.some(b => !b.maddeler.length && !num(b.goturu))) h += '<p class="sub" style="margin:6px 2px 0">Boş bölümler belgede görünmez.</p>';
+  h += '<div class="addsec"><div class="row"><input type="text" id="newbolum" placeholder="Yeni bölüm adı" aria-label="Yeni bölüm adı"><button class="btn" data-act="badd">+ Bölüm ekle</button></div><div class="chips">'+BOLUMLER.filter(b => !used.has(b.kod) || COGALAN.includes(b.kod)).map(b => '<button class="chip" data-act="baddq" data-v="'+b.kod+'">+ '+b.kod+' '+esc(b.ad)+(used.has(b.kod) ? " (bir tane daha)" : "")+'</button>').join("")+'</div></div></section>';
   // koşullar
   h += '<section class="card"><h2>Teklif koşulları <small>İşaretli olanlar belgede görünür</small></h2><div class="cond">'
     + t.kosullar.map((k, i) => '<label><input type="checkbox" data-k="kosullar.'+i+'.on" '+(k.on?"checked":"")+'><span class="t">'+esc(k.t)+'</span><button class="icon del" data-act="kdel" data-i="'+i+'" aria-label="Koşulu sil">✕</button></label>').join("")
@@ -806,7 +832,7 @@ function docTeklif(t){
   let h = '<div class="doc" id="docEl" data-runhead="'+esc(t.no)+' · Rev.'+t.rev+'">'+docHead(f, "TEKLİF", [["Teklif no", esc(t.no)], ["Revizyon", t.rev], ["Tarih", trDate(t.tarih)], ["Geçerlilik", trDate(addDays(t.tarih, num(t.gecerlilik)))]]);
   h += '<div class="d-parties"><div><small>SAYIN</small><b>'+(esc(t.musteri.ad)||"—")+'</b>'+(t.musteri.adres?'<span>'+esc(t.musteri.adres)+'</span>':"")+'<span>'+[esc(t.musteri.telefon), esc(t.musteri.eposta)].filter(Boolean).join(" · ")+'</span></div><div><small>PROJE</small><b>'+(esc(t.proje.ad)||"—")+'</b>'+(t.proje.adres?'<span>'+esc(t.proje.adres)+'</span>':"")+(t.hazirlayan?'<span>Hazırlayan: '+esc(t.hazirlayan)+'</span>':"")+'</div></div>';
   if (t.giris) h += '<p class="d-intro">'+esc(t.giris)+'</p>';
-  t.bolumler.forEach((b, bi) => {
+  doluBolumler(t).forEach((b, bi) => {
     const ms = b.maddeler.map((m, mi) => {
       return '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(m.baslik?'<b>'+esc(m.baslik)+'</b>':"")+(m.aciklama?'<p>'+esc(m.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(m.not?'<p class="note">Not: '+esc(m.not)+'</p>':"")+'</div>'
         + (g === "madde" ? '<div class="d-ma"><span>'+fmt.format(num(m.miktar))+' '+esc(m.birim)+' × '+money(num(m.birimFiyat))+'</span><b>'+money(maddeTutar(m))+'</b></div>' : '<div></div>') + '</div>';
@@ -814,7 +840,7 @@ function docTeklif(t){
     h += '<section class="d-sec">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>', ms, g !== "genel" ? '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>' : "") + '</section>';
   });
   h += '<div class="d-sum">';
-  if (g === "bolum") t.bolumler.forEach((b, bi) => { h += '<div class="l"><span>'+two(bi+1)+' '+esc(b.ad)+'</span><span>'+money(bolumToplam(b))+'</span></div>'; });
+  if (g === "bolum") doluBolumler(t).forEach((b, bi) => { h += '<div class="l"><span>'+two(bi+1)+' '+esc(b.ad)+'</span><span>'+money(bolumToplam(b))+'</span></div>'; });
   if (c.iskonto > 0){ h += '<div class="l"><span>Ara toplam</span><span>'+money(c.ara)+'</span></div><div class="l"><span>İskonto</span><span>−'+money(c.iskonto)+'</span></div>'; }
   if (t.kdvGoster === "dahil"){ h += '<div class="l"><span>Toplam (KDV hariç)</span><span>'+money(c.matrah)+'</span></div><div class="l"><span>KDV %'+num(t.kdvOran)+'</span><span>'+money(c.kdv)+'</span></div>'; }
   h += '<div class="l g"><span>'+(t.kdvGoster==="dahil"?"GENEL TOPLAM":"GENEL TOPLAM (KDV HARİÇ)")+'</span><span>'+money(toplamGoster)+'</span></div><div class="yz">Yalnız '+esc(yaziyla(toplamGoster))+'</div></div>';
@@ -867,7 +893,7 @@ function docSozlesme(t){
   h += '<div class="d-sign"><div><b>İŞVEREN</b>'+m(t.musteri.ad)+'<br>İmza</div><div><b>YÜKLENİCİ · '+esc(f.ad)+'</b>'+m(f.yetkili)+'<br>Kaşe / İmza</div></div>';
   // Ek-1
   h += '<div class="d-ek pb"><h3>EK-1 · İŞ KAPSAMI</h3><div class="sub" style="color:#6b7480;font-size:11px">'+esc(t.no)+' Rev.'+t.rev+' numaralı onaylı tekliften alınmıştır.</div>';
-  t.bolumler.forEach((b, bi) => {
+  doluBolumler(t).forEach((b, bi) => {
     const ms = b.maddeler.map((mm, mi) => '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(mm.baslik?'<b>'+esc(mm.baslik)+'</b>':"")+(mm.aciklama?'<p>'+esc(mm.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(mm.not?'<p class="note">Not: '+esc(mm.not)+'</p>':"")+'</div>'+(t.gorunum==="madde"?'<div class="d-ma"><span>'+fmt.format(num(mm.miktar))+' '+esc(mm.birim)+'</span><b>'+money(maddeTutar(mm))+'</b></div>':'<div></div>')+'</div>');
     h += '<section class="d-sec" style="margin-top:14px">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>', ms, t.gorunum !== "genel" ? '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>' : "") + '</section>';
   });
@@ -906,27 +932,34 @@ function viewContracts(){
 }
 
 /* ---------- kütüphane ---------- */
-function libGroups(){ return [...new Set(S.kutuphane.map(x => x.grup || "Diğer"))].sort((a,b)=>a.localeCompare(b,"tr")); }
-function libFiltered(q, grup){ q = (q||"").toLocaleLowerCase("tr"); return S.kutuphane.filter(x => (grup === "Tümü" || (x.grup||"Diğer") === grup) && (!q || [x.baslik, x.aciklama, x.grup].join(" ").toLocaleLowerCase("tr").includes(q))).sort((a,b) => (a.grup||"").localeCompare(b.grup||"","tr") || (a.baslik||"").localeCompare(b.baslik||"","tr")); }
+function libBolumAd(kod){ const d = bolumTanim(kod); return d ? d.kod + " · " + d.ad : "Bölümsüz"; }
+function libChips(arsivli){ const c = n => n ? ' <small>'+n+'</small>' : ""; const aktif = S.kutuphane.filter(x => !x.arsiv);
+  return ["Tümü"].concat(BOLUMLER.map(b => b.kod)).concat(aktif.some(x => !libBolum(x)) ? ["?"] : []).concat(arsivli ? ["Arşiv"] : []).map(g => '<button class="chip '+(S.libGrup===g?"on":"")+'" data-act="libgrup" data-v="'+g+'">'+(g === "Tümü" ? "Tümü" : g === "Arşiv" ? "Arşiv" : g === "?" ? "Bölümsüz" : esc(libBolumAd(g)))+c(g === "Arşiv" ? S.kutuphane.length - aktif.length : g === "Tümü" ? aktif.length : aktif.filter(x => (libBolum(x) || "?") === g).length)+'</button>').join(""); }
+function libFiltered(q, grup){ q = trl(q); const ars = grup === "Arşiv";
+  return S.kutuphane.filter(x => !!x.arsiv === ars && (ars || grup === "Tümü" || q || (libBolum(x) || "?") === grup) && (!q || trl([x.kod, x.baslik, x.aciklama, x.grup].join(" ")).includes(q)))
+    .sort((a,b) => (libBolum(a) || "99").localeCompare(libBolum(b) || "99") || (a.kod||"zz").localeCompare(b.kod||"zz") || (a.baslik||"").localeCompare(b.baslik||"","tr")); }
 function libModal(){
   const items = libFiltered(S.libQ, S.libGrup); let last = null;
   const bo = cur() && cur().bolumler[S.libTarget];
-  let h = '<div class="modal" data-act="libclose-bg"><div class="box" role="dialog" aria-modal="true" aria-label="Madde kütüphanesi"><div class="mh"><h3>Kütüphaneden madde · '+esc(bo ? bo.ad : "")+'</h3><button class="icon" data-act="libclose" aria-label="Kapat">✕</button></div><div class="ms"><input type="text" id="libq" placeholder="Ara: dolap, seramik, priz…" value="'+esc(S.libQ)+'" aria-label="Kütüphanede ara"><div class="chips">'+["Tümü"].concat(libGroups()).map(g => '<button class="chip '+(S.libGrup===g?"on":"")+'" data-act="libgrup" data-v="'+esc(g)+'">'+esc(g)+'</button>').join("")+'</div></div><div class="ml">';
+  let h = '<div class="modal" data-act="libclose-bg"><div class="box" role="dialog" aria-modal="true" aria-label="Madde kütüphanesi"><div class="mh"><h3>Kütüphaneden madde · '+esc(bo ? bo.ad : "")+'</h3><button class="icon" data-act="libclose" aria-label="Kapat">✕</button></div><div class="ms"><input type="text" id="libq" placeholder="Ara: dolap, seramik, priz, KRM-02…" value="'+esc(S.libQ)+'" aria-label="Kütüphanede ara"><div class="chips">'+libChips(false)+'</div></div><div class="ml">';
   if (!S.kutuphane.length) h += '<div class="empty" style="margin:10px"><b>Kütüphane boş</b><span>"Madde kütüphanesi" sayfasından madde ekleyin ya da teklifteki bir maddenin ☆ düğmesiyle kaydedin.</span></div>';
-  items.forEach(x => { if (x.grup !== last){ h += '<div class="libgroup">'+esc(x.grup||"Diğer")+'</div>'; last = x.grup; } h += '<button class="libitem" data-act="libpick" data-id="'+x.id+'"><b>'+esc(x.baslik)+(num(x.birimFiyat)?' <span style="font-weight:600">· '+money(num(x.birimFiyat))+' / '+esc(x.birim)+'</span>':"")+'</b><span>'+esc(x.aciklama)+'</span></button>'; });
+  items.forEach(x => { const lb = libBolum(x); if (lb !== last){ h += '<div class="libgroup">'+esc(libBolumAd(lb))+'</div>'; last = lb; } h += '<button class="libitem" data-act="libpick" data-id="'+x.id+'"><b>'+(x.kod ? '<span class="lkod">'+esc(x.kod)+'</span> ' : "")+esc(x.baslik)+(num(x.birimFiyat)?' <span style="font-weight:600">· '+money(num(x.birimFiyat))+' / '+esc(x.birim)+'</span>':"")+'</b><span>'+esc(x.aciklama)+'</span></button>'; });
   if (S.kutuphane.length && !items.length) h += '<p class="sub" style="padding:12px">Aramaya uyan madde yok.</p>';
   return h + '</div></div></div>';
 }
 function viewLibrary(){
   let h = '<div class="top"><div class="grow"><h1>Madde kütüphanesi</h1><div class="sub">Sık kullandığınız maddeler. Teklif yazarken "Kütüphaneden madde" ile tek tıkla eklenir. Seçenekli yazmak için köşeli parantez kullanın: <b>[Lake|Akrilik|Membran] kapak</b> yazarsanız teklifte açılır listeden seçilir.</div></div><button class="btn pri" data-act="libnew">+ Yeni madde</button></div>';
-  h += '<div class="toolbar"><input type="text" id="libq2" placeholder="Kütüphanede ara" value="'+esc(S.libQ)+'" aria-label="Kütüphanede ara"><div class="chips">'+["Tümü"].concat(libGroups()).map(g => '<button class="chip '+(S.libGrup===g?"on":"")+'" data-act="libgrup" data-v="'+esc(g)+'">'+esc(g)+'</button>').join("")+'</div></div>';
+  h += '<div class="toolbar"><input type="text" id="libq2" placeholder="Kütüphanede ara (başlık, metin ya da kod)" value="'+esc(S.libQ)+'" aria-label="Kütüphanede ara"><div class="chips">'+libChips(true)+'</div></div>';
+  if (S.libGrup === "Arşiv") h += '<p class="sub" style="margin:0 0 10px">Arşivdeki maddeler teklif yazarken çıkmaz. Eski tekliflerde yazıldıkları gibi kalırlar. “Geri al” ile kütüphaneye dönerler.</p>';
   const items = libFiltered(S.libQ, S.libGrup);
   if (!S.kutuphane.length) return h + '<div class="empty"><img src="'+MARK_DOC+'" alt=""><b>Kütüphane boş</b><span>İlk maddenizi ekleyin. Teklifte yazdığınız bir maddeyi ☆ düğmesiyle de buraya kaydedebilirsiniz.</span></div>';
   h += '<div class="bolum libtable"><div class="maddeler">';
   items.forEach(x => {
     const L = "lib."+x.id+".";
-    h += '<div class="madde"><div class="mtext">'+inp(L+"grup", x.grup, {ph:"Grup (örn. Mutfak)", aria:"Grup"})+'</div><div class="mtext">'+inp(L+"baslik", x.baslik, {cls:"mtitle", ph:"Başlık", aria:"Başlık"})+'<textarea data-k="'+L+'aciklama" data-grow rows="2" aria-label="Açıklama">'+esc(x.aciklama)+'</textarea></div><div class="mprice" style="grid-template-columns:1fr 1fr">'+'<select data-k="'+L+'birim" aria-label="Birim">'+BIRIMLER.map(u => '<option'+(x.birim===u?" selected":"")+'>'+u+'</option>').join("")+'</select>'+inp(L+"birimFiyat", x.birimFiyat, {n:1, ph:"Birim fiyat", aria:"Birim fiyat"})+(S.showCost ? '<span class="cost">'+inp(L+"birimMaliyet", x.birimMaliyet, {n:1, ph:"Birim maliyet (iç)", aria:"Birim maliyet"})+'</span>' : "")+'</div><div class="mctl"><button class="icon del" data-act="libdel" data-id="'+x.id+'" aria-label="Maddeyi sil" title="Sil">✕</button></div></div>';
+    const xb = libBolum(x);
+    h += '<div class="madde'+(x.arsiv ? " arsivde" : "")+'"><div class="mtext"><select data-k="'+L+'bolum" aria-label="Bölüm">'+(xb ? "" : '<option value="" selected>Bölüm seçin…</option>')+BOLUMLER.map(b => '<option value="'+b.kod+'"'+(xb===b.kod?" selected":"")+'>'+b.kod+' '+esc(b.ad)+'</option>').join("")+'</select><span class="lkod" title="Madde kodu">'+esc(x.kod || "kod yok")+'</span>'+(x.arsiv ? '<span class="sub" style="font-size:12px">Arşiv'+(x.arsivTarihi ? " · " + esc(trDate(x.arsivTarihi)) : "")+(x.arsivNedeni ? ": " + esc(x.arsivNedeni) : "")+'</span>' : "")+'</div><div class="mtext">'+inp(L+"baslik", x.baslik, {cls:"mtitle", ph:"Başlık", aria:"Başlık"})+'<textarea data-k="'+L+'aciklama" data-grow rows="2" aria-label="Açıklama">'+esc(x.aciklama)+'</textarea></div><div class="mprice" style="grid-template-columns:1fr 1fr">'+'<select data-k="'+L+'birim" aria-label="Birim">'+BIRIMLER.map(u => '<option'+(x.birim===u?" selected":"")+'>'+u+'</option>').join("")+'</select>'+inp(L+"birimFiyat", x.birimFiyat, {n:1, ph:"Birim fiyat", aria:"Birim fiyat"})+(S.showCost ? '<span class="cost">'+inp(L+"birimMaliyet", x.birimMaliyet, {n:1, ph:"Birim maliyet (iç)", aria:"Birim maliyet"})+'</span>' : "")+'</div><div class="mctl">'+(x.arsiv ? '<button class="btn sm" data-act="libgeri" data-id="'+x.id+'">Geri al</button>' : '<button class="icon del" data-act="libdel" data-id="'+x.id+'" aria-label="Arşive al" title="Arşive al">✕</button>')+'</div></div>';
   });
+  if (!items.length) h += '<p class="sub" style="padding:12px">Bu bölümde madde yok.</p>';
   return h + '</div></div>';
 }
 
@@ -1067,7 +1100,8 @@ app.addEventListener("click", async e => {
     case "tdel": {
       if (el.dataset.confirm !== "1"){ el.dataset.confirm = "1"; el.textContent = "Silmeyi onaylayın"; setTimeout(() => { if (el.isConnected){ el.dataset.confirm = ""; el.textContent = "Bu sürümü sil"; } }, 4000); return; }
       S.teklifler = S.teklifler.filter(x => x.id !== t.id); try { await store.del("teklifler", t.id); } catch(err){} S.view = "list"; render(); toast("Sürüm silindi"); return; }
-    case "badd": case "baddq": { const name = act === "baddq" ? el.dataset.v : (document.getElementById("newbolum").value || "").trim(); if (!name) { document.getElementById("newbolum").focus(); return; } t.bolumler.push({id:uid(), ad:name.toLocaleUpperCase("tr"), goturu:0, maddeler:[]}); markDirty(t); render(); return; }
+    case "baddq": { const kod = el.dataset.v; const var_ = t.bolumler.some(b => bolumKodu(b) === kod); const at = bolumEkle(t, yeniBolum(kod, var_ ? "…" : "")); markDirty(t); render(); if (var_){ const f = document.querySelector('[data-k="bolumler.'+at+'.ad"]'); if (f){ f.focus(); f.select(); } } return; }
+    case "badd": { const name = (document.getElementById("newbolum").value || "").trim(); if (!name) { document.getElementById("newbolum").focus(); return; } t.bolumler.push({id:uid(), ad:name.toLocaleUpperCase("tr"), goturu:0, maddeler:[]}); markDirty(t); render(); return; }
     case "bup": move(t.bolumler, bi, -1); markDirty(t); render(); return;
     case "bdown": move(t.bolumler, bi, 1); markDirty(t); render(); return;
     case "bdel": {
@@ -1077,14 +1111,17 @@ app.addEventListener("click", async e => {
     case "mup": move(t.bolumler[bi].maddeler, mi, -1); markDirty(t); render(); return;
     case "mdown": move(t.bolumler[bi].maddeler, mi, 1); markDirty(t); render(); return;
     case "mdel": t.bolumler[bi].maddeler.splice(mi, 1); markDirty(t); render(); return;
-    case "msave": { const m = t.bolumler[bi].maddeler[mi]; if (!m.baslik && !m.aciklama){ toast("Önce başlık veya açıklama yazın"); return; } const item = {id:uid(), grup:t.bolumler[bi].ad ? t.bolumler[bi].ad.charAt(0) + t.bolumler[bi].ad.slice(1).toLocaleLowerCase("tr") : "Diğer", baslik:m.baslik, aciklama:m.sablon || m.aciklama, birim:m.birim, birimFiyat:num(m.birimFiyat), birimMaliyet:num(m.birimMaliyet)}; S.kutuphane.push(item); try { await store.put("kutuphane", item); toast("Kütüphaneye kaydedildi"); } catch(err){ toast("Kaydedilemedi"); } render(); return; }
-    case "libopen": S.libTarget = bi; S.libQ = ""; const bn = (t.bolumler[bi].ad||"").toLocaleLowerCase("tr"); const gm = libGroups().find(g => g.toLocaleLowerCase("tr") === bn); S.libGrup = gm || "Tümü"; render(); { const q = document.getElementById("libq"); if (q) q.focus(); } return;
+    case "msave": { const m = t.bolumler[bi].maddeler[mi]; if (!m.baslik && !m.aciklama){ toast("Önce başlık veya açıklama yazın"); return; } const bk = bolumKodu(t.bolumler[bi]); const item = {id:uid(), bolum:bk, kod:bk ? sonrakiKod(bk) : "", grup:bk ? bolumTanim(bk).ad : (t.bolumler[bi].ad ? t.bolumler[bi].ad.charAt(0) + t.bolumler[bi].ad.slice(1).toLocaleLowerCase("tr") : "Diğer"), baslik:m.baslik, aciklama:m.sablon || m.aciklama, birim:m.birim, birimFiyat:num(m.birimFiyat), birimMaliyet:num(m.birimMaliyet)}; S.kutuphane.push(item); try { await store.put("kutuphane", item); toast("Kütüphaneye kaydedildi"); } catch(err){ toast("Kaydedilemedi"); } render(); return; }
+    case "libopen": S.libTarget = bi; S.libQ = ""; S.libGrup = bolumKodu(t.bolumler[bi]) || "Tümü"; render(); { const q = document.getElementById("libq"); if (q) q.focus(); } return;
     case "libclose": S.libTarget = null; render(); return;
     case "libclose-bg": if (e.target === el){ S.libTarget = null; render(); } return;
     case "libgrup": S.libGrup = el.dataset.v; render(); { const q = document.getElementById(S.libTarget != null ? "libq" : "libq2"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } return;
-    case "libpick": { const x = S.kutuphane.find(k => k.id === el.dataset.id); const g = optGroups(x.aciklama); const md = {id:uid(), baslik:x.baslik||"", aciklama:x.aciklama||"", not:"", miktar:1, birim:x.birim||"gtr", birimFiyat:num(x.birimFiyat), birimMaliyet:num(x.birimMaliyet)}; if (g.length){ md.sablon = x.aciklama; md.secimler = g.map(o => o[0]); md.aciklama = fillOpts(md.sablon, md.secimler); } t.bolumler[S.libTarget].maddeler.push(md); markDirty(t); toast("Eklendi: " + (x.baslik || "madde")); S.libTarget = null; render(); return; }
-    case "libnew": { const item = {id:uid(), grup:S.libGrup !== "Tümü" ? S.libGrup : "", baslik:"", aciklama:"", birim:"gtr", birimFiyat:0}; S.kutuphane.unshift(item); S.libQ = ""; render(); saveLib(item); const f = document.querySelector('[data-k="lib.'+item.id+'.grup"]'); if (f) f.focus(); return; }
-    case "libdel": { const id = el.dataset.id; S.kutuphane = S.kutuphane.filter(x => x.id !== id); try { await store.del("kutuphane", id); } catch(err){} render(); return; }
+    case "libpick": { const x = S.kutuphane.find(k => k.id === el.dataset.id); const g = optGroups(x.aciklama); const md = {id:uid(), baslik:x.baslik||"", aciklama:x.aciklama||"", not:"", miktar:1, birim:x.birim||"gtr", birimFiyat:num(x.birimFiyat), birimMaliyet:num(x.birimMaliyet)}; if (g.length){ md.sablon = x.aciklama; md.secimler = g.map(o => o[0]); md.aciklama = fillOpts(md.sablon, md.secimler); } let hi = S.libTarget; const kod = libBolum(x); const hk = bolumKodu(t.bolumler[hi]);
+      if (kod && hk !== kod){ const j = t.bolumler.findIndex(b => bolumKodu(b) === kod); hi = j >= 0 ? j : bolumEkle(t, yeniBolum(kod)); }
+      t.bolumler[hi].maddeler.push(md); markDirty(t); toast("Eklendi: " + (x.baslik || "madde") + (hi !== S.libTarget ? " → " + t.bolumler[hi].ad : "")); S.libTarget = null; render(); return; }
+    case "libnew": { const kod = bolumTanim(S.libGrup) ? S.libGrup : ""; const item = {id:uid(), bolum:kod, grup:kod ? bolumTanim(kod).ad : "", kod:kod ? sonrakiKod(kod) : "", baslik:"", aciklama:"", birim:"gtr", birimFiyat:0}; if (S.libGrup === "Arşiv") S.libGrup = "Tümü"; S.kutuphane.unshift(item); S.libQ = ""; render(); saveLib(item); const f = document.querySelector('[data-k="lib.'+item.id+'.'+(kod ? "baslik" : "bolum")+'"]'); if (f) f.focus(); return; }
+    case "libdel": { const x = S.kutuphane.find(k => k.id === el.dataset.id); if (!x) return; if (!x.baslik && !x.aciklama){ S.kutuphane = S.kutuphane.filter(k => k !== x); try { await store.del("kutuphane", x.id); } catch(err){} render(); return; } x.arsiv = true; x.arsivTarihi = today(); saveLib(x); toast("Arşive alındı: " + (x.baslik || "madde") + ". Arşiv sekmesinden geri alabilirsiniz."); render(); return; }
+    case "libgeri": { const x = S.kutuphane.find(k => k.id === el.dataset.id); if (!x) return; delete x.arsiv; delete x.arsivTarihi; if (!x.kod && libBolum(x)) x.kod = sonrakiKod(libBolum(x)); saveLib(x); toast("Kütüphaneye geri alındı"); render(); return; }
     case "kadd": { const v = (document.getElementById("newkosul").value || "").trim(); if (!v) return; t.kosullar.push({t:v, on:true}); markDirty(t); render(); return; }
     case "kdel": e.preventDefault(); t.kosullar.splice(ii, 1); markDirty(t); render(); return;
     case "oadd": t.odemePlani.push({oran:0, aciklama:""}); markDirty(t); render(); return;
@@ -1132,7 +1169,9 @@ function onField(e){
   const val = el.type === "checkbox" ? el.checked : (el.dataset.n ? num(el.value) : el.value);
   if (el.dataset.s){ setPath(S.ayar, el.dataset.s, val); saveAyar(); const hp = document.querySelector(".hfprev"); if (hp) hp.innerHTML = hfPrev(); return; }
   const k = el.dataset.k; if (!k) return;
-  if (k.startsWith("lib.")){ const [, id, key] = k.split("."); const item = S.kutuphane.find(x => x.id === id); if (item){ item[key] = val; saveLib(item); } return; }
+  if (k.startsWith("lib.")){ const [, id, key] = k.split("."); const item = S.kutuphane.find(x => x.id === id); if (item){ item[key] = val;
+      if (key === "bolum" && bolumTanim(val)){ item.grup = bolumTanim(val).ad; item.kod = sonrakiKod(val); saveLib(item); render(); return; }
+      saveLib(item); } return; }
   const t = cur(); if (!t) return;
   if (k === "durum" && !fyDurumIzin(t, val)){ el.value = t.durum; return; }
   if (/\.olcu\./.test(k)){ const kk = k.split("."); const hedef = getPath(t, kk.slice(0, kk.indexOf("olcu")).join(".")); if (hedef && !hedef.olcu) hedef.olcu = {}; }
