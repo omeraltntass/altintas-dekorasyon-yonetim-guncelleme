@@ -185,6 +185,25 @@ table.list tbody tr:hover td{background:var(--sunken)}
 .kukpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kukpi div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kukpi small{display:block;font-size:11.5px;color:var(--muted)}.kukpi b{font-size:20px}
 .kusatir{display:flex;gap:10px;align-items:center;padding:5px 10px;border-bottom:1px solid var(--line);font-size:13px}.kusatir small{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
 .st-Reddedildi{background:#fbeaea;color:#a33}
+.btn.gold{border-color:#c9a14a;color:#7a5a12;background:#fbf5e6}
+.modal .box.mobbox{width:min(1180px,100%);grid-template-rows:auto 1fr}.modal .box.kubox{width:min(820px,100%)}
+.mobgrid{display:grid;grid-template-columns:230px 1fr 320px;min-height:0;overflow:hidden}
+.mobgrid>div{overflow:auto;padding:8px 14px 16px}
+.mobur{border-right:1px solid var(--line)}.mobon{border-left:1px solid var(--line);background:var(--sunken)}
+.mobu{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;padding:7px 10px;border-radius:7px;font-size:13px}
+.mobu small{color:var(--muted)}.mobu:hover{background:var(--sunken)}.mobu.on{background:#1c2733;color:#fff}.mobu.on small{color:#c9a14a}
+.mobkap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mobk{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:grid;gap:2px;font-size:12.5px}
+.mobk small{color:var(--muted);font-size:11.5px}.mobk.on{border-color:#c9a14a;background:#fbf5e6;box-shadow:0 0 0 1px #c9a14a}
+.mobsel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mobex{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.mobe{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px}
+.mobe.on{border-color:#c9a14a;background:#fbf5e6}.mobe span{flex:1}.mobe input.num{width:64px}.mobe small{color:var(--muted)}
+.mobolcu{display:flex;gap:8px;align-items:center}.mobolcu input{width:120px}
+.mobon p{font-size:13.5px;line-height:1.5;margin:6px 0 4px}.mobon td.r{text-align:right;white-space:nowrap}
+.modal .box.mobayar{width:min(1100px,100%)}
+.mobtab{width:100%;border-collapse:collapse;font-size:12.5px;margin:0 0 8px}.mobtab th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px}.mobtab td{padding:3px 6px}.mobtab input,.mobtab select{width:100%;box-sizing:border-box}.mobtab td:last-child{width:120px}
+@media (max-width:1000px){.mobgrid{grid-template-columns:1fr}.mobur,.mobon{border:0}}
 .libtable .mtext select{width:100%}
 .libitem{all:unset;cursor:pointer;display:grid;gap:3px;padding:10px 10px;border-radius:8px;width:100%;box-sizing:border-box}
 .libitem:hover,.libitem:focus-visible{background:var(--sunken)}
@@ -538,7 +557,7 @@ function render(){
   const app = document.getElementById("app");
   const views = {list:viewList, edit:viewEdit, preview:viewPreview, contract:viewContract, contracts:viewContracts, library:viewLibrary, settings:viewSettings};
   if (!cur() && ["edit","preview","contract"].includes(S.view)) S.view = "list";
-  app.innerHTML = '<div class="shell">'+nav()+'<main class="main">'+(S.loaded ? views[S.view]() : '<p class="sub">Yükleniyor…</p>')+'</main></div>' + (S.libTarget != null ? libModal() : "") + (S.fyTarget != null ? fyModal() : "") + (KU.panel ? kuModal() : "");
+  app.innerHTML = '<div class="shell">'+nav()+'<main class="main">'+(S.loaded ? views[S.view]() : '<p class="sub">Yükleniyor…</p>')+'</main></div>' + (S.libTarget != null ? libModal() : "") + (S.fyTarget != null ? fyModal() : "") + (KU.panel ? kuModal() : "") + (MOB.sec && cur() ? mobModal() : "");
   autoGrow(app);
   // Ana programın içinde: hangi bölümde olunduğunu sol menüye bildir.
   if (window.parent !== window) window.parent.postMessage({ kanal: "altintas-teklif-gorunum", v: S.view }, "*");
@@ -623,9 +642,9 @@ function viewEdit(){
         + (sc ? '<span class="cost">'+inp(p+"birimMaliyet", m.birimMaliyet, {n:1, ph:"Birim maliyet (iç)", aria:"Birim maliyet"})+'</span>' : "")
         + '<span class="mtut" data-calc="madde:'+bi+':'+mi+'">'+money(maddeTutar(m))+'</span>'
         + (sc ? '<span class="mkar" data-calc="mkar:'+bi+':'+mi+'">'+mkarText(m)+'</span>' : "") + '</div>'
-        + '<div class="mctl"><button class="icon" data-act="mup" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi yukarı taşı" title="Yukarı">↑</button><button class="icon" data-act="mdown" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi aşağı taşı" title="Aşağı">↓</button><button class="icon" data-act="msave" data-b="'+bi+'" data-m="'+mi+'" aria-label="Kütüphaneye kaydet" title="Kütüphaneye kaydet">☆</button><button class="icon del" data-act="mdel" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi sil" title="Sil">✕</button></div></div>';
+        + '<div class="mctl"><button class="icon" data-act="mup" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi yukarı taşı" title="Yukarı">↑</button><button class="icon" data-act="mdown" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi aşağı taşı" title="Aşağı">↓</button><button class="icon" data-act="msave" data-b="'+bi+'" data-m="'+mi+'" aria-label="Kütüphaneye kaydet" title="Kütüphaneye kaydet">☆</button>'+(m.mob ? '<button class="icon" data-act="mobac" data-b="'+bi+'" data-m="'+mi+'" aria-label="Mobilya seçimlerini değiştir" title="Mobilya seçimlerini değiştir">⚙</button>' : "")+'<button class="icon del" data-act="mdel" data-b="'+bi+'" data-m="'+mi+'" aria-label="Maddeyi sil" title="Sil">✕</button></div></div>';
     });
-    h += '</div><div class="badd">'+(fy ? '<button class="btn sm dark" data-act="fyopen" data-b="'+bi+'">+ Fiyat listesinden</button>' : '')+'<button class="btn sm" data-act="libopen" data-b="'+bi+'">+ Kütüphaneden madde</button><button class="btn sm ghost" data-act="madd" data-b="'+bi+'">+ Boş madde</button></div></div>';
+    h += '</div><div class="badd">'+(fy ? '<button class="btn sm dark" data-act="fyopen" data-b="'+bi+'">+ Fiyat listesinden</button>' : '')+'<button class="btn sm" data-act="libopen" data-b="'+bi+'">+ Kütüphaneden madde</button>'+(COGALAN.includes(bolumKodu(b)) ? '<button class="btn sm gold" data-act="mobac" data-b="'+bi+'">+ Mobilya</button>' : "")+'<button class="btn sm ghost" data-act="madd" data-b="'+bi+'">+ Boş madde</button></div></div>';
   });
   const used = new Set(t.bolumler.map(bolumKodu).filter(Boolean));
   if (t.bolumler.some(b => !b.maddeler.length && !num(b.goturu))) h += '<p class="sub" style="margin:6px 2px 0">Boş bölümler belgede görünmez.</p>';
@@ -737,7 +756,7 @@ function fyListeToplam(t){
   let l = 0;
   (t.bolumler || []).forEach(b => (b.maddeler || []).forEach(m => {
     const k = m.fiyatKalemId && fyKalem(m.fiyatKalemId); const s = k ? fySatis(k, m.secenek) : null;
-    l += s != null ? Math.max(num(m.miktar) * s, num(k.asgari_tutar) / 100) : num(m.miktar) * num(m.birimFiyat);
+    l += s != null ? Math.max(num(m.miktar) * s, num(k.asgari_tutar) / 100) : num(m.miktar) * num(m.mob && m.listeFiyat != null ? m.listeFiyat : m.birimFiyat);
   }));
   return l;
 }
@@ -745,6 +764,7 @@ function fySapma(t){ const l = fyListeToplam(t), v = calc(t).matrah; return l > 
 function fyNedenEksik(t){ const sp = fySapma(t); return sp != null && sp < -0.10 && !String(t.fiyatNeden || "").trim(); }
 function fyHazir(t){ const d = FY.durum[t.id]; return !fyOnayli(t) || (d && d.durum === "onaylandi"); }
 function fyRozet(m){
+  if (m.mob && m.listeFiyat != null) return fyElle(m) ? '<span class="rz elle" title="Mobilya fiyatı '+money(num(m.listeFiyat))+'">Elle · mobilya '+money(num(m.listeFiyat))+'</span>' : '<span class="rz liste" title="Mobilya seçeneklerinden hesaplandı">Mobilya listesi</span>';
   if (!m.fiyatKalemId) return num(m.birimFiyat) ? '<span class="rz elle" title="Fiyat listesinde yok, elle yazıldı">Elle</span>' : "";
   const k = fyKalem(m.fiyatKalemId); if (!k) return '<span class="rz eski">Listede yok</span>';
   const g = fyGun(k.son_guncelleme);
@@ -771,7 +791,7 @@ function fyMaddeHTML(m, b, p, bi, mi){
 }
 function fyOzetHTML(t){
   const c = calc(t), l = fyListeToplam(t), sp = fySapma(t), d = FY.durum[t.id] || {};
-  let elle = 0, listede = 0; (t.bolumler||[]).forEach(b => (b.maddeler||[]).forEach(m => { if (m.fiyatKalemId && !fyElle(m)) listede++; else if (num(m.birimFiyat) || m.fiyatKalemId) elle++; }));
+  let elle = 0, listede = 0; (t.bolumler||[]).forEach(b => (b.maddeler||[]).forEach(m => { if ((m.fiyatKalemId || (m.mob && m.listeFiyat != null)) && !fyElle(m)) listede++; else if (num(m.birimFiyat) || m.fiyatKalemId) elle++; }));
   let h = '<div class="tl"><span>Fiyat listesinden</span><span>'+money(l)+'</span></div>'
     + '<div class="tl"><span>Teklif (KDV hariç)</span><span>'+money(c.matrah)+'</span></div>'
     + (sp != null ? '<div class="tl '+(sp < -0.10 ? "fark-bad" : "fark-ok")+'"><span>Listeye göre fark</span><span>'+(sp >= 0 ? "+%" : "−%")+fmt.format(Math.abs(sp * 100))+'</span></div>' : "")
@@ -971,7 +991,7 @@ function viewLibrary(){
   const ob = KU.bekleyen ? ' <span class="cnt">'+KU.bekleyen+'</span>' : "";
   let h = '<div class="top"><div class="grow"><h1>Madde kütüphanesi</h1><div class="sub">Sık kullandığınız maddeler. Teklif yazarken "Kütüphaneden madde" ile tek tıkla eklenir. Seçenekli yazmak için köşeli parantez kullanın: <b>[Lake|Akrilik|Membran] kapak</b> yazarsanız teklifte açılır listeden seçilir.</div></div>'
     + (KU.api ? '<button class="btn" data-act="kuoneriler">'+(KU.yonet ? "Öneriler" : "Önerilerim")+ob+'</button>' : "")
-    + (KU.yonet ? '<button class="btn" data-act="kusaglik">Sağlık raporu</button><button class="btn pri" data-act="libnew">+ Yeni madde</button>' : '<button class="btn pri" data-act="kuoner" data-tur="yeni">+ Yeni madde öner</button>') + '</div>';
+    + (KU.yonet ? '<button class="btn" data-act="kumobilya">Mobilya seçenekleri</button><button class="btn" data-act="kusaglik">Sağlık raporu</button><button class="btn pri" data-act="libnew">+ Yeni madde</button>' : '<button class="btn pri" data-act="kuoner" data-tur="yeni">+ Yeni madde öner</button>') + '</div>';
   if (!KU.yonet) h += '<div class="banner">Kütüphaneyi Yönetici düzenler. Bir maddeyi değiştirmek ya da arşive almak için yanındaki “Öner” düğmesini kullanın; Yönetici onaylayınca kütüphaneye işlenir.</div>';
   else if (KU.bekleyen) h += '<div class="banner"><b>'+KU.bekleyen+' öneri onay bekliyor.</b><button class="btn sm" data-act="kuoneriler">Önerileri aç</button></div>';
   else if (kuAylikHatirlat()) h += '<div class="banner">Aylık kütüphane kontrolü zamanı: kullanılmayan, benzer ve eksik maddeleri görmek için sağlık raporunu açın.<button class="btn sm" data-act="kusaglik">Sağlık raporu</button></div>';
@@ -1075,9 +1095,9 @@ function kuSaglikHTML(){
 function kuModal(){
   const p = KU.panel, x = KU.gecmisId ? S.kutuphane.find(k => k.id === KU.gecmisId) : null;
   const baslik = p === "oner" ? (KU.oner.tur === "yeni" ? (KU.yonet ? "Yeni madde" : "Yeni madde öner") : KU.yonet ? "Maddeyi düzenle" : "Değişiklik öner")
-    : p === "oneriler" ? (KU.yonet ? "Kütüphane önerileri" : "Önerilerim") : p === "gecmis" ? "Değişiklik geçmişi · " + esc(x ? (x.kod ? x.kod + " " : "") + (x.baslik || "") : "") : "Kütüphane sağlık raporu";
-  const ic = p === "oner" ? kuOnerForm() : p === "oneriler" ? kuOnerilerHTML() : p === "gecmis" ? kuGecmisHTML() : kuSaglikHTML();
-  return '<div class="modal" data-act="kukapat-bg"><div class="box kubox'+(p === "oner" || p === "gecmis" ? " kuuzun" : "")+'" role="dialog" aria-modal="true" aria-label="'+baslik+'"><div class="mh"><h3>'+baslik+'</h3><button class="icon" data-act="kukapat" aria-label="Kapat">✕</button></div>'+ic+'</div></div>';
+    : p === "mobilya" ? "Mobilya seçenekleri" : p === "oneriler" ? (KU.yonet ? "Kütüphane önerileri" : "Önerilerim") : p === "gecmis" ? "Değişiklik geçmişi · " + esc(x ? (x.kod ? x.kod + " " : "") + (x.baslik || "") : "") : "Kütüphane sağlık raporu";
+  const ic = p === "mobilya" ? mobAyarHTML() : p === "oner" ? kuOnerForm() : p === "oneriler" ? kuOnerilerHTML() : p === "gecmis" ? kuGecmisHTML() : kuSaglikHTML();
+  return '<div class="modal" data-act="kukapat-bg"><div class="box kubox'+(p === "oner" || p === "gecmis" ? " kuuzun" : "")+(p === "mobilya" ? " mobayar" : "")+'" role="dialog" aria-modal="true" aria-label="'+baslik+'"><div class="mh"><h3>'+baslik+'</h3><button class="icon" data-act="kukapat" aria-label="Kapat">✕</button></div>'+ic+'</div></div>';
 }
 function kuOnerBaslat(tur, madde){ const x = madde || {}; KU.oner = {tur, madde_id: tur === "yeni" ? null : x.id, veri:{bolum: x.bolum || (bolumTanim(S.libGrup) ? S.libGrup : ""), baslik: x.baslik || "", aciklama: x.sablon || x.aciklama || "", birim: x.birim || "gtr"}, neden:""}; kuAc("oner"); const f = document.getElementById(tur === "yeni" && !x.baslik ? "kuo-baslik" : "kuo-neden"); if (f) f.focus(); }
 async function kuOnerGonder(){
@@ -1118,6 +1138,140 @@ async function kuSaglikYukle(){
 /** Formdaki değerleri yeniden çizmeden önce saklar. */
 function kuFormOku(){ const o = KU.oner; if (!o) return; ["bolum","baslik","aciklama","birim"].forEach(k => { const e = document.getElementById("kuo-" + k); if (e) o.veri[k] = e.value; }); const n = document.getElementById("kuo-neden"); if (n) o.neden = n.value; }
 function kuAylikHatirlat(){ if (!KU.yonet || !KU.api) return false; let s = null; try { s = localStorage.getItem("kut-saglik-son"); } catch(e){} return !s || fyGun(s) > 30; }
+
+/* ---------- mobilya yapılandırıcı (kütüphane 3. aşama) ---------- */
+// Ürün × kapak × gövde/donanım × ekstra × ölçü → teklif metni ve fiyat. Seçenekler "ayarlar/mobilya" belgesinde tutulur;
+// fiyatlar (taban ve kapak yüzdeleri) Ahmet Bey'in formundan girilir, boşken metin kurulur, fiyat boş kalır.
+const MOB_VARSAYILAN = {
+  surum:1,
+  urunler:[
+    {id:"mutfak", ad:"Mutfak alt ve üst dolabı", metin:"mutfak alt ve üst dolabı", birim:"mtül", bolum:"08", taban:0},
+    {id:"mutfak-boy", ad:"Mutfak boy dolabı (fırın, buzdolabı)", metin:"mutfak boy dolabı", birim:"adet", bolum:"08", taban:0},
+    {id:"ada", ad:"Mutfak adası", metin:"mutfak adası", birim:"mtül", bolum:"08", taban:0},
+    {id:"kahve", ad:"Kahve köşesi", metin:"kahve köşesi", birim:"mtül", bolum:"08", taban:0},
+    {id:"kiler", ad:"Kiler dolabı", metin:"kiler dolabı", birim:"adet", bolum:"08", taban:0},
+    {id:"gardirop", ad:"Gardırop", metin:"gardırop", birim:"m²", bolum:"09", taban:0},
+    {id:"giyinme", ad:"Giyinme odası dolabı", metin:"giyinme odası dolabı", birim:"mtül", bolum:"09", taban:0},
+    {id:"vestiyer", ad:"Vestiyer", metin:"vestiyer", birim:"mtül", bolum:"09", taban:0},
+    {id:"dresuar", ad:"Dresuar", metin:"dresuar", birim:"mtül", bolum:"09", taban:0},
+    {id:"ayakkabilik", ad:"Ayakkabılık", metin:"ayakkabılık", birim:"mtül", bolum:"09", taban:0},
+    {id:"tv", ad:"TV ünitesi", metin:"TV ünitesi", birim:"mtül", bolum:"09", taban:0},
+    {id:"komodin", ad:"Komodin", metin:"komodin", birim:"adet", bolum:"09", taban:0},
+    {id:"sifonyer", ad:"Şifonyer", metin:"şifonyer", birim:"adet", bolum:"09", taban:0},
+    {id:"yatak-basligi", ad:"Yatak başlığı", metin:"yatak başlığı", birim:"adet", bolum:"09", taban:0, kapaksiz:true},
+    {id:"kitaplik", ad:"Kitaplık / çalışma masası", metin:"kitaplık ve çalışma masası", birim:"mtül", bolum:"09", taban:0},
+    {id:"lavabo", ad:"Lavabo dolabı", metin:"lavabo dolabı", birim:"adet", bolum:"07", taban:0},
+    {id:"banyo-boy", ad:"Banyo boy dolabı", metin:"banyo boy dolabı", birim:"adet", bolum:"07", taban:0},
+    {id:"camasir", ad:"Çamaşır makinesi dolabı", metin:"çamaşır ve kurutma makinesi dolabı", birim:"adet", bolum:"07", taban:0}
+  ],
+  kapaklar:[
+    {id:"suntalam", ad:"Suntalam", ifade:"suntalam", sinif:"Ekonomik", oran:0},
+    {id:"balon", ad:"Balon (membran)", ifade:"balon", sinif:"Standart", oran:0},
+    {id:"entegre", ad:"AGT / Kastamonu entegre", ifade:"AGT entegre", sinif:"Standart", oran:0},
+    {id:"mattplus", ad:"Mattplus", ifade:"Mattplus", sinif:"Standart+", oran:0},
+    {id:"akrilik", ad:"Akrilik / high gloss", ifade:"akrilik (high gloss)", sinif:"Lüks", oran:0},
+    {id:"lake", ad:"Lake", ifade:"lake", sinif:"Lüks", oran:0},
+    {id:"fume-cam", ad:"Alüminyum çerçeve füme cam", ifade:"alüminyum çerçeveli füme cam", sinif:"Lüks", oran:0},
+    {id:"ahsap", ad:"Ahşap kaplama", ifade:"ahşap kaplama", sinif:"Lüks", oran:0}
+  ],
+  govdeler:[{id:"mdflam", ad:"MDFlam", ifade:"MDFlam", oran:0}, {id:"suntalam", ad:"Suntalam", ifade:"suntalam", oran:0}],
+  menteseler:[{id:"samet", ad:"Samet frenli", ifade:"Frenli Samet", oran:0}, {id:"blum", ad:"Blum", ifade:"Blum", oran:0}, {id:"hettich", ad:"Hettich", ifade:"Hettich", oran:0}],
+  kulplar:[{id:"kulplu", ad:"Kulplu", ifade:"", oran:0}, {id:"gola", ad:"Gola (kulpsuz profil)", ifade:"Kapaklar gola profil ile kulpsuz yapılacaktır.", oran:0}],
+  ekstralar:[
+    {id:"camli-ust", ad:"Camlı üst dolap", ifade:"camlı üst dolap", birim:"adet", fiyat:0},
+    {id:"led", ad:"LED aydınlatma", ifade:"LED aydınlatma", birim:"mtül", fiyat:0},
+    {id:"aventos", ad:"Aventos kapak mekanizması", ifade:"Blum Aventos kapak mekanizması", birim:"adet", fiyat:0},
+    {id:"tandem", ad:"Tandem çekmece", ifade:"Blum tandem çekmece", birim:"adet", fiyat:0},
+    {id:"kasiklik", ad:"Kaşıklık", ifade:"kaşıklık", birim:"adet", fiyat:0},
+    {id:"cop", ad:"Çöp kovası", ifade:"ankastre çöp kovası", birim:"adet", fiyat:0},
+    {id:"tepsilik", ad:"Tepsilik", ifade:"tepsilik", birim:"adet", fiyat:0},
+    {id:"yagdanlik", ad:"Yağdanlık", ifade:"yağdanlık", birim:"adet", fiyat:0},
+    {id:"lambiri", ad:"Lambiri panel", ifade:"lambiri panel kaplama", birim:"m²", fiyat:0},
+    {id:"ayna", ad:"Ayna", ifade:"ayna", birim:"adet", fiyat:0},
+    {id:"kumas", ad:"Kumaş döşeme", ifade:"kumaş döşeme", birim:"adet", fiyat:0},
+    {id:"ent-komodin", ad:"Entegre komodin", ifade:"entegre komodin", birim:"adet", fiyat:0}
+  ]
+};
+const MOB = { ayar:null, hedef:null, sec:null };
+function mobAyar(){ return MOB.ayar || MOB_VARSAYILAN; }
+const mobBul = (liste, id) => (mobAyar()[liste] || []).find(x => x.id === id);
+function mobYeni(urunId){ const a = mobAyar(); const u = mobBul("urunler", urunId) || a.urunler[0];
+  return {urun:u.id, kapak:"balon", govde:a.govdeler[0].id, mentese:a.menteseler[0].id, kulp:a.kulplar[0].id, ekstralar:{}, miktar:1}; }
+/** Seçimlerden teklif metni, birim fiyat ve fiyat dökümü. */
+function mobHesap(s){
+  const u = mobBul("urunler", s.urun), k = mobBul("kapaklar", s.kapak), g = mobBul("govdeler", s.govde), me = mobBul("menteseler", s.mentese), ku = mobBul("kulplar", s.kulp);
+  if (!u) return {metin:"", baslik:"", birim:"adet", birimFiyat:0, dokum:[], eksik:true};
+  const ex = Object.keys(s.ekstralar || {}).filter(id => num(s.ekstralar[id]) > 0).map(id => [mobBul("ekstralar", id), num(s.ekstralar[id])]).filter(z => z[0]);
+  let metin = (g ? g.ifade + " gövde, " : "") + (!u.kapaksiz && k ? k.ifade + " kapaklı " : "") + u.metin + " yapılması";
+  if (ex.length){ const ad = ex.map(([e, n]) => (e.birim === "adet" && n > 1 ? fmt.format(n) + " adet " : "") + e.ifade); metin += ", " + (ad.length > 1 ? ad.slice(0, -1).join(", ") + " ve " + ad[ad.length - 1] : ad[0]) + " dahil"; }
+  metin += "."; if (me) metin += " Menteşe sistemleri " + me.ifade + " marka."; if (ku && ku.ifade) metin += " " + ku.ifade;
+  metin = metin.charAt(0).toLocaleUpperCase("tr") + metin.slice(1);
+  const q = num(s.miktar) || 1, taban = num(u.taban);
+  const yuzde = (!u.kapaksiz && k ? num(k.oran) : 0) + (g ? num(g.oran) : 0) + (me ? num(me.oran) : 0) + (ku ? num(ku.oran) : 0);
+  const dokum = [[u.ad + " · taban", taban * q]];
+  if (yuzde) dokum.push(["Kapak, gövde ve donanım farkı %" + fmt.format(yuzde), taban * q * yuzde / 100]);
+  ex.forEach(([e, n]) => dokum.push([e.ad + " · " + fmt.format(n) + " " + e.birim, num(e.fiyat) * n]));
+  const ham = dokum.reduce((t, d) => t + d[1], 0), birimFiyat = taban ? Math.round(ham / q * 100) / 100 : 0;
+  const eksik = !taban || ex.some(([e]) => !num(e.fiyat));
+  return {baslik:u.ad, metin, birim:u.birim, miktar:q, birimFiyat, toplam: birimFiyat ? Math.round(birimFiyat * q * 100) / 100 : ham, dokum, eksik};
+}
+function mobModal(){
+  const a = mobAyar(), s = MOB.sec, r = mobHesap(s), u = mobBul("urunler", s.urun);
+  const sec = (liste, alan, etiket) => '<label class="fld"><span>'+etiket+'</span><select data-mob="'+alan+'">'+a[liste].map(x => '<option value="'+x.id+'"'+(s[alan] === x.id ? " selected" : "")+'>'+esc(x.ad)+(num(x.oran) ? " (+%"+fmt.format(num(x.oran))+")" : "")+'</option>').join("")+'</select></label>';
+  let h = '<div class="modal" data-act="mobkapat-bg"><div class="box mobbox" role="dialog" aria-modal="true" aria-label="Mobilya"><div class="mh"><h3>'+(MOB.hedef.mi != null ? "Mobilyayı düzenle" : "Mobilya ekle")+'</h3><button class="icon" data-act="mobkapat" aria-label="Kapat">✕</button></div><div class="mobgrid">';
+  // ürünler
+  h += '<div class="mobur">' + [["08","Mutfak"],["09","Mobilya ve dolaplar"],["07","Banyo"]].map(([b, ad]) => '<div class="libgroup">'+ad+'</div>' + a.urunler.filter(x => x.bolum === b).map(x => '<button class="mobu'+(s.urun === x.id ? " on" : "")+'" data-act="mobur" data-v="'+x.id+'">'+esc(x.ad)+'<small>'+esc(x.birim)+'</small></button>').join("")).join("") + '</div>';
+  // seçenekler
+  h += '<div class="mobsec">';
+  if (!u.kapaksiz) h += '<div class="libgroup">Kapak</div><div class="mobkap">' + a.kapaklar.map(k => '<button class="mobk'+(s.kapak === k.id ? " on" : "")+'" data-act="mobkap" data-v="'+k.id+'"><b>'+esc(k.ad)+'</b><small>'+esc(k.sinif)+(num(k.oran) ? " · +%"+fmt.format(num(k.oran)) : "")+'</small></button>').join("") + '</div>';
+  h += '<div class="libgroup">Gövde ve donanım</div><div class="mobsel">' + sec("govdeler","govde","Gövde") + sec("menteseler","mentese","Menteşe") + sec("kulplar","kulp","Kulp") + '</div>';
+  h += '<div class="libgroup">Ekstralar</div><div class="mobex">' + a.ekstralar.map(e => { const n = num((s.ekstralar || {})[e.id]); return '<label class="mobe'+(n ? " on" : "")+'"><input type="checkbox" data-mobex="'+e.id+'"'+(n ? " checked" : "")+'><span>'+esc(e.ad)+'</span>'+(n ? '<input type="text" inputmode="decimal" class="num" data-mobexn="'+e.id+'" value="'+numIn(n)+'" aria-label="'+esc(e.ad)+' miktarı"><small>'+esc(e.birim)+'</small>' : "")+'</label>'; }).join("") + '</div>';
+  h += '<div class="libgroup">Ölçü</div><div class="mobolcu"><input type="text" inputmode="decimal" class="num" data-mob="miktar" value="'+numIn(s.miktar)+'" aria-label="Miktar"><span>'+esc(u.birim)+'</span></div></div>';
+  // önizleme
+  h += '<div class="mobon"><div class="libgroup">Teklifte görünecek</div><b>'+esc(r.baslik)+'</b><p>'+esc(r.metin)+'</p><div class="libgroup">Fiyat</div><table class="kufark">'+r.dokum.map(d => '<tr><th style="width:auto">'+esc(d[0])+'</th><td class="r">'+(d[1] ? money(d[1]) : "—")+'</td></tr>').join("")+'<tr><th style="width:auto"><b>Toplam</b></th><td class="r"><b>'+(r.toplam ? money(r.toplam) : "—")+'</b></td></tr></table>'
+    + (r.eksik ? '<div class="kubenzer">Bu seçimin fiyatı henüz girilmemiş. Metin teklife eklenir, fiyatı elle yazabilirsiniz. Fiyatlar “Mobilya seçenekleri”nden girilir.</div>' : "")
+    + '<div class="kubtns"><button class="btn pri" data-act="mobekle">'+(MOB.hedef.mi != null ? "Güncelle" : "Teklife ekle")+'</button><button class="btn ghost" data-act="mobkapat">Vazgeç</button></div></div>';
+  return h + '</div></div></div>';
+}
+function mobAc(bi, mi){ const t = cur(); const m = mi != null ? t.bolumler[bi].maddeler[mi] : null;
+  const bk = bolumKodu(t.bolumler[bi]); const ilk = mobAyar().urunler.find(x => x.bolum === bk) || mobAyar().urunler[0];
+  MOB.hedef = {bi, mi}; MOB.sec = m && m.mob ? clone(m.mob) : mobYeni(ilk.id); render(); }
+function mobEkle(){
+  const t = cur(), {bi, mi} = MOB.hedef, r = mobHesap(MOB.sec);
+  const md = mi != null ? t.bolumler[bi].maddeler[mi] : {id:uid(), not:"", birimMaliyet:0};
+  Object.assign(md, {baslik:r.baslik, aciklama:r.metin, miktar:r.miktar, birim:r.birim, mob:clone(MOB.sec)}); delete md.sablon; delete md.secimler;
+  if (r.birimFiyat){ md.birimFiyat = r.birimFiyat; md.listeFiyat = r.birimFiyat; } else { delete md.listeFiyat; if (mi == null) md.birimFiyat = 0; }
+  if (mi == null){ const u = mobBul("urunler", MOB.sec.urun); let hi = bi; const hk = bolumKodu(t.bolumler[bi]);
+    if (u && u.bolum && hk !== u.bolum){ hi = t.bolumler.findIndex(b => bolumKodu(b) === u.bolum); if (hi < 0) hi = bolumEkle(t, yeniBolum(u.bolum)); }
+    t.bolumler[hi].maddeler.push(md); if (hi !== bi) toast("Mobilya " + bolumTanim(u.bolum).ad.toLocaleUpperCase("tr") + " bölümüne eklendi"); }
+  MOB.hedef = null; MOB.sec = null; markDirty(t); render();
+}
+function mobAlan(el){ const s = MOB.sec; if (!s) return false;
+  if (el.dataset.mob){ s[el.dataset.mob] = el.dataset.mob === "miktar" ? num(el.value) : el.value; }
+  else if (el.dataset.mobex){ s.ekstralar = s.ekstralar || {}; if (el.checked) s.ekstralar[el.dataset.mobex] = 1; else delete s.ekstralar[el.dataset.mobex]; }
+  else if (el.dataset.mobexn){ s.ekstralar[el.dataset.mobexn] = num(el.value); }
+  else return false;
+  if (el.type === "text" && el.closest(".mobbox")){ const box = document.querySelector(".mobon"); if (box){ const tmp = document.createElement("div"); tmp.innerHTML = mobModal(); const yeni = tmp.querySelector(".mobon"); box.replaceWith(yeni); } return true; }
+  render(); return true;
+}
+
+/* Mobilya seçenekleri: ürün taban fiyatı, kapak ve donanım yüzdesi, ekstra fiyatı (Yönetici). */
+function mobAyarHTML(){
+  const a = mobAyar(), sat = (liste, x, alanlar) => '<tr>'+alanlar.map(([k, tip]) => '<td>'+(tip === "metin" ? '<input type="text" data-mobayar="'+liste+'.'+x.id+'.'+k+'" value="'+esc(x[k] ?? "")+'">' : tip === "birim" ? '<select data-mobayar="'+liste+'.'+x.id+'.'+k+'">'+BIRIMLER.map(u => '<option'+(x[k]===u?" selected":"")+'>'+u+'</option>').join("")+'</select>' : '<input type="text" inputmode="decimal" class="num" data-mobayar="'+liste+'.'+x.id+'.'+k+'" data-n="1" value="'+numIn(x[k])+'">')+'</td>').join("")+'</tr>';
+  const tablo = (baslik, liste, kolon, alanlar) => '<div class="libgroup">'+baslik+'</div><table class="mobtab"><thead><tr>'+kolon.map(k => '<th>'+k+'</th>').join("")+'</tr></thead><tbody>'+a[liste].map(x => sat(liste, x, alanlar)).join("")+'</tbody></table>';
+  return '<div class="ms"><p class="sub" style="margin:0">Fiyatlar KDV hariç satış fiyatıdır. Kapak, gövde, menteşe ve kulp farkı ürünün taban fiyatına yüzde olarak eklenir. Boş bırakılan fiyat teklifte boş gelir, elle yazılır.</p></div><div class="ml">'
+    + tablo("Ürünler (taban fiyat, standart kapakla)", "urunler", ["Ürün","Teklif metnindeki adı","Birim","Taban fiyat (₺)"], [["ad","metin"],["metin","metin"],["birim","birim"],["taban","sayi"]])
+    + tablo("Kapak türleri", "kapaklar", ["Kapak","Metindeki ifade","Sınıf","Fark (%)"], [["ad","metin"],["ifade","metin"],["sinif","metin"],["oran","sayi"]])
+    + tablo("Gövde", "govdeler", ["Gövde","Metindeki ifade","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
+    + tablo("Menteşe ve ray", "menteseler", ["Marka","Metindeki ifade","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
+    + tablo("Kulp", "kulplar", ["Kulp","Metne eklenen cümle","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
+    + tablo("Ekstralar", "ekstralar", ["Ekstra","Metindeki ifade","Birim","Fiyat (₺)"], [["ad","metin"],["ifade","metin"],["birim","birim"],["fiyat","sayi"]])
+    + '</div>';
+}
+let mobAyarT = null;
+function mobAyarAlan(el){ const [liste, id, k] = el.dataset.mobayar.split("."); if (!MOB.ayar) MOB.ayar = clone(MOB_VARSAYILAN);
+  const x = MOB.ayar[liste].find(z => z.id === id); if (!x) return; x[k] = el.dataset.n ? num(el.value) : el.value;
+  setSave("Kaydediliyor…"); clearTimeout(mobAyarT); mobAyarT = setTimeout(async () => { try { await store.put("ayarlar", Object.assign({id:"mobilya"}, MOB.ayar)); setSave("Kaydedildi"); } catch(e){ setSave("Kaydedilemedi"); toast(e.message || "Kaydedilemedi"); } }, 700); }
 
 /* ---------- ayarlar ---------- */
 function hfPrev(){ const f = S.ayar.firma; return '<div class="doc">'+docHead(f, "TEKLİF", [["Teklif no","ALT-2026-0001"],["Tarih",trDate(today())]])+'<p class="sub" style="color:#6b7480;text-align:center;margin:18px 0">… belge içeriği …</p>'+firmaFoot(f)+'</div>'; }
@@ -1272,6 +1426,13 @@ app.addEventListener("click", async e => {
     case "libopen": S.libTarget = bi; S.libQ = ""; S.libGrup = bolumKodu(t.bolumler[bi]) || "Tümü"; render(); { const q = document.getElementById("libq"); if (q) q.focus(); } return;
     case "libclose": S.libTarget = null; render(); return;
     case "kukapat": KU.panel = null; render(); return;
+    case "mobac": mobAc(bi, mi); return;
+    case "mobkapat": MOB.sec = null; MOB.hedef = null; render(); return;
+    case "mobkapat-bg": if (e.target === el){ MOB.sec = null; MOB.hedef = null; render(); } return;
+    case "mobur": { const eski = mobBul("urunler", MOB.sec.urun), u = mobBul("urunler", el.dataset.v); MOB.sec.urun = el.dataset.v; if (!eski || !u || eski.birim !== u.birim) MOB.sec.miktar = 1; render(); return; }
+    case "mobkap": MOB.sec.kapak = el.dataset.v; render(); return;
+    case "mobekle": mobEkle(); return;
+    case "kumobilya": kuAc("mobilya"); return;
     case "kukapat-bg": if (e.target === el){ KU.panel = null; render(); } return;
     case "kuoner": kuOnerBaslat(el.dataset.tur, el.dataset.id ? S.kutuphane.find(k => k.id === el.dataset.id) : null); return;
     case "kuonergonder": kuOnerGonder(); return;
@@ -1323,7 +1484,7 @@ app.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.id === "newbolum"){ e.preventDefault(); document.querySelector('[data-act="badd"]').click(); }
   if (e.key === "Enter" && e.target.id === "newkosul"){ e.preventDefault(); document.querySelector('[data-act="kadd"]').click(); }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && (S.libTarget != null || S.fyTarget != null || KU.panel)){ S.libTarget = null; S.fyTarget = null; KU.panel = null; render(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && (S.libTarget != null || S.fyTarget != null || KU.panel || MOB.sec)){ S.libTarget = null; S.fyTarget = null; KU.panel = null; MOB.sec = null; MOB.hedef = null; render(); } });
 
 /** Gönderildi / Onaylandı durumuna geçiş fiyat onayı ister (onay yetkilisinin kendi teklifi kaydederken onaylanır). */
 function fyDurumIzin(t, yeni){
@@ -1337,6 +1498,8 @@ function onField(e){
   if (el.id === "q"){ S.q = el.value; const pos = el.selectionStart; render(); const q = document.getElementById("q"); q.focus(); q.setSelectionRange(pos, pos); return; }
   if (el.id === "fyq"){ S.fyQ = el.value; const pos = el.selectionStart; render(); const q = document.getElementById("fyq"); if (q){ q.focus(); q.setSelectionRange(pos, pos); } return; }
   if (el.id === "fynot") return;
+  if (el.dataset.mobayar){ mobAyarAlan(el); return; }
+  if (el.dataset.mob || el.dataset.mobex || el.dataset.mobexn){ mobAlan(el); return; }
   if (el.id === "kuo-arsiv"){ kuFormOku(); KU.oner.tur = el.checked ? "arsiv" : "duzelt"; render(); return; }
   if (el.id === "kuo-baslik"){ if (KU.oner && KU.oner.tur === "yeni"){ const b = document.getElementById("kuo-benzer"); if (b) b.innerHTML = kuBenzerHTML(kuBenzer(el.value, null)); } return; }
   if (el.dataset.kusec){ KU.secili[el.dataset.kusec] = el.checked; return; }
@@ -1383,6 +1546,7 @@ app.addEventListener("change", e => {
   try {
     const [t, k, a] = await Promise.all([store.list("teklifler"), store.list("kutuphane"), store.list("ayarlar")]);
     S.teklifler = t; S.kutuphane = k; S.ayar = mergeAyar(a.find(x => x.id === "firma"));
+    { const mo = a.find(x => x.id === "mobilya"); if (mo && Array.isArray(mo.urunler)) MOB.ayar = mo; }
     S.teklifler.forEach(x => { x.bolumler = x.bolumler || []; x.kosullar = x.kosullar || []; x.odemePlani = x.odemePlani || []; x.musteri = x.musteri || {}; x.proje = x.proje || {}; });
   } catch(e){ toast("Veriler yüklenemedi. Sayfayı yenileyin."); }
   S.loaded = true; render();
