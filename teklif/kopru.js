@@ -70,9 +70,18 @@
     onayla: function (id, notu) { return istek('fiyat', { islem: 'onayla', id: id, notu: notu }) },
     geri: function (id, notu) { return istek('fiyat', { islem: 'geri', id: id, notu: notu }) }
   }
+  // Madde kütüphanesi: öneri, Yönetici kararı, sürüm geçmişi, sağlık raporu.
+  var kutuphane = {
+    durum: function () { return istek('kutuphane', { islem: 'durum' }) },
+    oner: function (p) { return istek('kutuphane', { islem: 'oner', p: p }) },
+    oneriler: function () { return istek('kutuphane', { islem: 'oneriler' }) },
+    karar: function (id, onay, notu, veri) { return istek('kutuphane', { islem: 'karar', id: id, onay: onay, notu: notu, veri: veri }) },
+    gecmis: function (id) { return istek('kutuphane', { islem: 'gecmis', id: id }) },
+    saglik: function () { return istek('kutuphane', { islem: 'saglik' }) }
+  }
   window.claude = {
     use: function (name) {
-      return Promise.resolve(name === 'db' ? db : name === 'downloads' ? downloads : name === 'fiyat' ? fiyat : null)
+      return Promise.resolve(name === 'db' ? db : name === 'downloads' ? downloads : name === 'fiyat' ? fiyat : name === 'kutuphane' ? kutuphane : null)
     }
   }
 })()
