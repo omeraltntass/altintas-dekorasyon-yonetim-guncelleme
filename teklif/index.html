@@ -27,6 +27,7 @@ body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-ui);margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .shell{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+.gomulu .shell{grid-template-columns:1fr}.gomulu .side{display:none}
 .side{background:var(--brand);color:var(--brand-ink);padding-block:22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .side .brand{margin:0 4px 22px}
 .side nav{display:grid;gap:2px}
@@ -494,6 +495,16 @@ function render(){
   if (!cur() && ["edit","preview","contract"].includes(S.view)) S.view = "list";
   app.innerHTML = '<div class="shell">'+nav()+'<main class="main">'+(S.loaded ? views[S.view]() : '<p class="sub">Yükleniyor…</p>')+'</main></div>' + (S.libTarget != null ? libModal() : "") + (S.fyTarget != null ? fyModal() : "");
   autoGrow(app);
+  // Ana programın içinde: hangi bölümde olunduğunu sol menüye bildir.
+  if (window.parent !== window) window.parent.postMessage({ kanal: "altintas-teklif-gorunum", v: S.view }, "*");
+}
+/* Ana programın sol menüsünden bölüm seçimi (Teklifler alt maddeleri). Kendi yan menüsü gizlenir. */
+if (window.parent !== window){
+  document.documentElement.classList.add("gomulu");
+  window.addEventListener("message", e => {
+    const m = e.data; if (e.source !== window.parent || !m || m.kanal !== "altintas-teklif-git") return;
+    if (["list","contracts","library","settings"].includes(m.v)){ S.view = m.v; S.libQ = ""; S.libGrup = "Tümü"; render(); window.scrollTo(0,0); }
+  });
 }
 function autoGrow(root){ root.querySelectorAll("textarea[data-grow]").forEach(t => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }); }
 
