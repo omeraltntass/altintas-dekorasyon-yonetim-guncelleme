@@ -1165,11 +1165,17 @@ const MOB_VARSAYILAN = {
     {id:"camasir", ad:"Çamaşır makinesi dolabı", metin:"çamaşır ve kurutma makinesi dolabı", birim:"adet", bolum:"07", taban:0}
   ],
   kapaklar:[
-    {id:"suntalam", ad:"Suntalam", ifade:"suntalam", sinif:"Ekonomik", oran:0},
+    {id:"panel", ad:"Panel kapak", ifade:"", sinif:"Ekonomik / Standart", oran:0, seriler:[
+      {id:"suntalam", ad:"Suntalam", ifade:"suntalam", oran:0},
+      {id:"mdflam", ad:"MDFlam", ifade:"MDFlam", oran:0},
+      {id:"agt", ad:"AGT", ifade:"AGT", oran:0},
+      {id:"supramat", ad:"AGT Supramat", ifade:"AGT Supramat", oran:0},
+      {id:"trendy", ad:"AGT Trendy panel", ifade:"AGT Trendy panel", oran:0},
+      {id:"mattplus", ad:"Kastamonu Mattplus", ifade:"Kastamonu Mattplus", oran:0},
+      {id:"glossmax", ad:"Kastamonu Glossmax", ifade:"Kastamonu Glossmax", oran:0}]},
     {id:"balon", ad:"Balon (membran)", ifade:"balon", sinif:"Standart", oran:0},
-    {id:"entegre", ad:"AGT / Kastamonu entegre", ifade:"AGT entegre", sinif:"Standart", oran:0},
-    {id:"mattplus", ad:"Mattplus", ifade:"Mattplus", sinif:"Standart+", oran:0},
-    {id:"akrilik", ad:"Akrilik / high gloss", ifade:"akrilik (high gloss)", sinif:"Lüks", oran:0},
+    {id:"highgloss", ad:"High gloss", ifade:"high gloss", sinif:"Lüks", oran:0},
+    {id:"akrilik", ad:"Akrilik", ifade:"akrilik", sinif:"Lüks", oran:0},
     {id:"lake", ad:"Lake", ifade:"lake", sinif:"Lüks", oran:0},
     {id:"fume-cam", ad:"Alüminyum çerçeve füme cam", ifade:"alüminyum çerçeveli füme cam", sinif:"Lüks", oran:0},
     {id:"ahsap", ad:"Ahşap kaplama", ifade:"ahşap kaplama", sinif:"Lüks", oran:0}
@@ -1195,11 +1201,21 @@ const MOB_VARSAYILAN = {
 const MOB = { ayar:null, hedef:null, sec:null };
 function mobAyar(){ return MOB.ayar || MOB_VARSAYILAN; }
 const mobBul = (liste, id) => (mobAyar()[liste] || []).find(x => x.id === id);
+/** Seçilen kapak ve (varsa) serisi: metindeki ifade ve yüzde farkı seriden gelir. */
+function mobKapak(s){ const k = mobBul("kapaklar", s.kapak); if (!k) return null;
+  const sr = (k.seriler || []).find(x => x.id === s.seri) || (k.seriler || [])[0];
+  return {ad: sr ? sr.ad : k.ad, ifade: sr ? sr.ifade : k.ifade, oran: num(k.oran) + (sr ? num(sr.oran) : 0)}; }
+/** Eski kayıtlı ayarda yeni kapak düzeni yoksa varsayılan kapak listesini kullan. */
+function mobAyarUyarla(a){ if (!a || (a.kapaklar || []).some(k => k.seriler)) return a;
+  const eski = {}; (a.kapaklar || []).forEach(k => eski[k.id] = k);
+  a.kapaklar = clone(MOB_VARSAYILAN.kapaklar).map(k => { if (eski[k.id]) k.oran = num(eski[k.id].oran);
+    (k.seriler || []).forEach(sr => { if (eski[sr.id]) sr.oran = num(eski[sr.id].oran); }); return k; });
+  return a; }
 function mobYeni(urunId){ const a = mobAyar(); const u = mobBul("urunler", urunId) || a.urunler[0];
-  return {urun:u.id, kapak:"balon", govde:a.govdeler[0].id, mentese:a.menteseler[0].id, kulp:a.kulplar[0].id, ekstralar:{}, miktar:1}; }
+  return {urun:u.id, kapak:"balon", seri:"", govde:a.govdeler[0].id, mentese:a.menteseler[0].id, kulp:a.kulplar[0].id, ekstralar:{}, miktar:1}; }
 /** Seçimlerden teklif metni, birim fiyat ve fiyat dökümü. */
 function mobHesap(s){
-  const u = mobBul("urunler", s.urun), k = mobBul("kapaklar", s.kapak), g = mobBul("govdeler", s.govde), me = mobBul("menteseler", s.mentese), ku = mobBul("kulplar", s.kulp);
+  const u = mobBul("urunler", s.urun), k = mobKapak(s), g = mobBul("govdeler", s.govde), me = mobBul("menteseler", s.mentese), ku = mobBul("kulplar", s.kulp);
   if (!u) return {metin:"", baslik:"", birim:"adet", birimFiyat:0, dokum:[], eksik:true};
   const ex = Object.keys(s.ekstralar || {}).filter(id => num(s.ekstralar[id]) > 0).map(id => [mobBul("ekstralar", id), num(s.ekstralar[id])]).filter(z => z[0]);
   let metin = (g ? g.ifade + " gövde, " : "") + (!u.kapaksiz && k ? k.ifade + " kapaklı " : "") + u.metin + " yapılması";
@@ -1224,6 +1240,7 @@ function mobModal(){
   // seçenekler
   h += '<div class="mobsec">';
   if (!u.kapaksiz) h += '<div class="libgroup">Kapak</div><div class="mobkap">' + a.kapaklar.map(k => '<button class="mobk'+(s.kapak === k.id ? " on" : "")+'" data-act="mobkap" data-v="'+k.id+'"><b>'+esc(k.ad)+'</b><small>'+esc(k.sinif)+(num(k.oran) ? " · +%"+fmt.format(num(k.oran)) : "")+'</small></button>').join("") + '</div>';
+  { const ks = mobBul("kapaklar", s.kapak); if (!u.kapaksiz && ks && ks.seriler && ks.seriler.length) h += '<div class="mobsel"><label class="fld"><span>Panel markası / serisi</span><select data-mob="seri">'+ks.seriler.map(x => '<option value="'+x.id+'"'+(s.seri === x.id ? " selected" : "")+'>'+esc(x.ad)+(num(x.oran) ? " (+%"+fmt.format(num(x.oran))+")" : "")+'</option>').join("")+'</select></label></div>'; }
   h += '<div class="libgroup">Gövde ve donanım</div><div class="mobsel">' + sec("govdeler","govde","Gövde") + sec("menteseler","mentese","Menteşe") + sec("kulplar","kulp","Kulp") + '</div>';
   h += '<div class="libgroup">Ekstralar</div><div class="mobex">' + a.ekstralar.map(e => { const n = num((s.ekstralar || {})[e.id]); return '<label class="mobe'+(n ? " on" : "")+'"><input type="checkbox" data-mobex="'+e.id+'"'+(n ? " checked" : "")+'><span>'+esc(e.ad)+'</span>'+(n ? '<input type="text" inputmode="decimal" class="num" data-mobexn="'+e.id+'" value="'+numIn(n)+'" aria-label="'+esc(e.ad)+' miktarı"><small>'+esc(e.birim)+'</small>' : "")+'</label>'; }).join("") + '</div>';
   h += '<div class="libgroup">Ölçü</div><div class="mobolcu"><input type="text" inputmode="decimal" class="num" data-mob="miktar" value="'+numIn(s.miktar)+'" aria-label="Miktar"><span>'+esc(u.birim)+'</span></div></div>';
@@ -1262,6 +1279,8 @@ function mobAyarHTML(){
   return '<div class="ms"><p class="sub" style="margin:0">Fiyatlar KDV hariç satış fiyatıdır. Kapak, gövde, menteşe ve kulp farkı ürünün taban fiyatına yüzde olarak eklenir. Boş bırakılan fiyat teklifte boş gelir, elle yazılır.</p></div><div class="ml">'
     + tablo("Ürünler (taban fiyat, standart kapakla)", "urunler", ["Ürün","Teklif metnindeki adı","Birim","Taban fiyat (₺)"], [["ad","metin"],["metin","metin"],["birim","birim"],["taban","sayi"]])
     + tablo("Kapak türleri", "kapaklar", ["Kapak","Metindeki ifade","Sınıf","Fark (%)"], [["ad","metin"],["ifade","metin"],["sinif","metin"],["oran","sayi"]])
+    + '<div class="libgroup">Panel kapak markaları ve serileri (fark, Panel kapak farkına eklenir)</div><table class="mobtab"><thead><tr><th>Seri</th><th>Metindeki ifade</th><th>Fark (%)</th></tr></thead><tbody>'
+      + a.kapaklar.filter(k => k.seriler).flatMap(k => k.seriler).map(x => sat("seriler", x, [["ad","metin"],["ifade","metin"],["oran","sayi"]])).join("") + '</tbody></table>'
     + tablo("Gövde", "govdeler", ["Gövde","Metindeki ifade","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
     + tablo("Menteşe ve ray", "menteseler", ["Marka","Metindeki ifade","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
     + tablo("Kulp", "kulplar", ["Kulp","Metne eklenen cümle","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
@@ -1270,7 +1289,7 @@ function mobAyarHTML(){
 }
 let mobAyarT = null;
 function mobAyarAlan(el){ const [liste, id, k] = el.dataset.mobayar.split("."); if (!MOB.ayar) MOB.ayar = clone(MOB_VARSAYILAN);
-  const x = MOB.ayar[liste].find(z => z.id === id); if (!x) return; x[k] = el.dataset.n ? num(el.value) : el.value;
+  const x = (liste === "seriler" ? MOB.ayar.kapaklar.flatMap(z => z.seriler || []) : MOB.ayar[liste]).find(z => z.id === id); if (!x) return; x[k] = el.dataset.n ? num(el.value) : el.value;
   setSave("Kaydediliyor…"); clearTimeout(mobAyarT); mobAyarT = setTimeout(async () => { try { await store.put("ayarlar", Object.assign({id:"mobilya"}, MOB.ayar)); setSave("Kaydedildi"); } catch(e){ setSave("Kaydedilemedi"); toast(e.message || "Kaydedilemedi"); } }, 700); }
 
 /* ---------- ayarlar ---------- */
@@ -1430,7 +1449,7 @@ app.addEventListener("click", async e => {
     case "mobkapat": MOB.sec = null; MOB.hedef = null; render(); return;
     case "mobkapat-bg": if (e.target === el){ MOB.sec = null; MOB.hedef = null; render(); } return;
     case "mobur": { const eski = mobBul("urunler", MOB.sec.urun), u = mobBul("urunler", el.dataset.v); MOB.sec.urun = el.dataset.v; if (!eski || !u || eski.birim !== u.birim) MOB.sec.miktar = 1; render(); return; }
-    case "mobkap": MOB.sec.kapak = el.dataset.v; render(); return;
+    case "mobkap": MOB.sec.kapak = el.dataset.v; MOB.sec.seri = ""; render(); return;
     case "mobekle": mobEkle(); return;
     case "kumobilya": kuAc("mobilya"); return;
     case "kukapat-bg": if (e.target === el){ KU.panel = null; render(); } return;
@@ -1546,7 +1565,7 @@ app.addEventListener("change", e => {
   try {
     const [t, k, a] = await Promise.all([store.list("teklifler"), store.list("kutuphane"), store.list("ayarlar")]);
     S.teklifler = t; S.kutuphane = k; S.ayar = mergeAyar(a.find(x => x.id === "firma"));
-    { const mo = a.find(x => x.id === "mobilya"); if (mo && Array.isArray(mo.urunler)) MOB.ayar = mo; }
+    { const mo = a.find(x => x.id === "mobilya"); if (mo && Array.isArray(mo.urunler)) MOB.ayar = mobAyarUyarla(mo); }
     S.teklifler.forEach(x => { x.bolumler = x.bolumler || []; x.kosullar = x.kosullar || []; x.odemePlani = x.odemePlani || []; x.musteri = x.musteri || {}; x.proje = x.proje || {}; });
   } catch(e){ toast("Veriler yüklenemedi. Sayfayı yenileyin."); }
   S.loaded = true; render();
