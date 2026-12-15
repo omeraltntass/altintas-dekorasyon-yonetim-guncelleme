@@ -1145,35 +1145,34 @@ function kuAylikHatirlat(){ if (!KU.yonet || !KU.api) return false; let s = null
 const MOB_VARSAYILAN = {
   surum:1,
   urunler:[
-    {id:"mutfak", ad:"Mutfak alt ve üst dolabı", metin:"mutfak alt ve üst dolabı", birim:"mtül", bolum:"08", taban:0},
-    {id:"mutfak-boy", ad:"Mutfak boy dolabı (fırın, buzdolabı)", metin:"mutfak boy dolabı", birim:"adet", bolum:"08", taban:0},
-    {id:"ada", ad:"Mutfak adası", metin:"mutfak adası", birim:"mtül", bolum:"08", taban:0},
-    {id:"kahve", ad:"Kahve köşesi", metin:"kahve köşesi", birim:"mtül", bolum:"08", taban:0},
-    {id:"kiler", ad:"Kiler dolabı", metin:"kiler dolabı", birim:"adet", bolum:"08", taban:0},
-    {id:"gardirop", ad:"Gardırop", metin:"gardırop", birim:"m²", bolum:"09", taban:0},
-    {id:"giyinme", ad:"Giyinme odası dolabı", metin:"giyinme odası dolabı", birim:"mtül", bolum:"09", taban:0},
-    {id:"vestiyer", ad:"Vestiyer", metin:"vestiyer", birim:"mtül", bolum:"09", taban:0},
-    {id:"dresuar", ad:"Dresuar", metin:"dresuar", birim:"mtül", bolum:"09", taban:0},
-    {id:"ayakkabilik", ad:"Ayakkabılık", metin:"ayakkabılık", birim:"mtül", bolum:"09", taban:0},
-    {id:"tv", ad:"TV ünitesi", metin:"TV ünitesi", birim:"mtül", bolum:"09", taban:0},
-    {id:"komodin", ad:"Komodin", metin:"komodin", birim:"adet", bolum:"09", taban:0},
-    {id:"sifonyer", ad:"Şifonyer", metin:"şifonyer", birim:"adet", bolum:"09", taban:0},
-    {id:"yatak-basligi", ad:"Yatak başlığı", metin:"yatak başlığı", birim:"adet", bolum:"09", taban:0, kapaksiz:true},
-    {id:"kitaplik", ad:"Kitaplık / çalışma masası", metin:"kitaplık ve çalışma masası", birim:"mtül", bolum:"09", taban:0},
-    {id:"lavabo", ad:"Lavabo dolabı", metin:"lavabo dolabı", birim:"adet", bolum:"07", taban:0},
-    {id:"banyo-boy", ad:"Banyo boy dolabı", metin:"banyo boy dolabı", birim:"adet", bolum:"07", taban:0},
-    {id:"camasir", ad:"Çamaşır makinesi dolabı", metin:"çamaşır ve kurutma makinesi dolabı", birim:"adet", bolum:"07", taban:0}
+    {id:"mutfak", alan:"mutfak", ad:"Mutfak alt ve üst dolabı", metin:"mutfak alt ve üst dolabı", birim:"mtül", bolum:"08", taban:0},
+    {id:"mutfak-boy", alan:"mutfak", ad:"Mutfak boy dolabı (fırın, buzdolabı)", metin:"mutfak boy dolabı", birim:"adet", bolum:"08", taban:0},
+    {id:"ada", alan:"mutfak", ad:"Mutfak adası", metin:"mutfak adası", birim:"mtül", bolum:"08", taban:0},
+    {id:"kahve", alan:"mutfak", ad:"Kahve köşesi", metin:"kahve köşesi", birim:"mtül", bolum:"08", taban:0},
+    {id:"kiler", alan:"mutfak", ad:"Kiler dolabı", metin:"kiler dolabı", birim:"adet", bolum:"08", taban:0},
+    {id:"gardirop", alan:"gardirop", ad:"Gardırop", metin:"gardırop", birim:"m²", bolum:"09", taban:0},
+    {id:"giyinme", alan:"gardirop", ad:"Giyinme odası dolabı", metin:"giyinme odası dolabı", birim:"mtül", bolum:"09", taban:0},
+    {id:"vestiyer", alan:"vestiyer", ad:"Vestiyer", metin:"vestiyer", birim:"mtül", bolum:"09", taban:0},
+    {id:"dresuar", alan:"vestiyer", ad:"Dresuar", metin:"dresuar", birim:"mtül", bolum:"09", taban:0},
+    {id:"ayakkabilik", alan:"vestiyer", ad:"Ayakkabılık", metin:"ayakkabılık", birim:"mtül", bolum:"09", taban:0},
+    {id:"tv", alan:"salon", ad:"TV ünitesi", metin:"TV ünitesi", birim:"mtül", bolum:"09", taban:0},
+    {id:"komodin", alan:"yatak", ad:"Komodin", metin:"komodin", birim:"adet", bolum:"09", taban:0},
+    {id:"sifonyer", alan:"yatak", ad:"Şifonyer", metin:"şifonyer", birim:"adet", bolum:"09", taban:0},
+    {id:"yatak-basligi", alan:"yatak", ad:"Yatak başlığı", metin:"yatak başlığı", birim:"adet", bolum:"09", taban:0, kapaksiz:true},
+    {id:"kitaplik", alan:"salon", ad:"Kitaplık / çalışma masası", metin:"kitaplık ve çalışma masası", birim:"mtül", bolum:"09", taban:0},
+    {id:"lavabo", alan:"banyo", ad:"Lavabo dolabı", metin:"lavabo dolabı", birim:"adet", bolum:"07", taban:0},
+    {id:"banyo-boy", alan:"banyo", ad:"Banyo boy dolabı", metin:"banyo boy dolabı", birim:"adet", bolum:"07", taban:0},
+    {id:"camasir", alan:"banyo", ad:"Çamaşır makinesi dolabı", metin:"çamaşır ve kurutma makinesi dolabı", birim:"adet", bolum:"07", taban:0}
   ],
   kapaklar:[
-    {id:"panel", ad:"Panel kapak", ifade:"", sinif:"Ekonomik / Standart", oran:0, seriler:[
-      {id:"suntalam", ad:"Suntalam", ifade:"suntalam", oran:0},
-      {id:"mdflam", ad:"MDFlam", ifade:"MDFlam", oran:0},
-      {id:"agt", ad:"AGT", ifade:"AGT", oran:0},
-      {id:"supramat", ad:"AGT Supramat", ifade:"AGT Supramat", oran:0},
-      {id:"trendy", ad:"AGT Trendy panel", ifade:"AGT Trendy panel", oran:0},
-      {id:"mattplus", ad:"Kastamonu Mattplus", ifade:"Kastamonu Mattplus", oran:0},
-      {id:"glossmax", ad:"Kastamonu Glossmax", ifade:"Kastamonu Glossmax", oran:0}]},
+    {id:"mdflam", ad:"MDFlam", ifade:"MDFlam", sinif:"Ekonomik", oran:0},
+    {id:"suntalam", ad:"Suntalam", ifade:"suntalam", sinif:"Ekonomik", oran:0},
     {id:"balon", ad:"Balon (membran)", ifade:"balon", sinif:"Standart", oran:0},
+    {id:"agt", ad:"AGT", ifade:"AGT", sinif:"AGT", oran:0},
+    {id:"supramat", ad:"AGT Supramat", ifade:"AGT Supramat", sinif:"AGT", oran:0},
+    {id:"trendy", ad:"AGT Trendy panel", ifade:"AGT Trendy panel", sinif:"AGT", oran:0},
+    {id:"mattplus", ad:"Mattplus", ifade:"Kastamonu Entegre Mattplus", sinif:"Kastamonu Entegre", oran:0},
+    {id:"glossmax", ad:"Glossmax", ifade:"Kastamonu Entegre Glossmax", sinif:"Kastamonu Entegre", oran:0},
     {id:"highgloss", ad:"High gloss", ifade:"high gloss", sinif:"Lüks", oran:0},
     {id:"akrilik", ad:"Akrilik", ifade:"akrilik", sinif:"Lüks", oran:0},
     {id:"lake", ad:"Lake", ifade:"lake", sinif:"Lüks", oran:0},
@@ -1184,19 +1183,37 @@ const MOB_VARSAYILAN = {
   menteseler:[{id:"samet", ad:"Samet frenli", ifade:"Frenli Samet", oran:0}, {id:"blum", ad:"Blum", ifade:"Blum", oran:0}, {id:"hettich", ad:"Hettich", ifade:"Hettich", oran:0}],
   kulplar:[{id:"kulplu", ad:"Kulplu", ifade:"", oran:0}, {id:"gola", ad:"Gola (kulpsuz profil)", ifade:"Kapaklar gola profil ile kulpsuz yapılacaktır.", oran:0}],
   ekstralar:[
-    {id:"camli-ust", ad:"Camlı üst dolap", ifade:"camlı üst dolap", birim:"adet", fiyat:0},
-    {id:"led", ad:"LED aydınlatma", ifade:"LED aydınlatma", birim:"mtül", fiyat:0},
-    {id:"aventos", ad:"Aventos kapak mekanizması", ifade:"Blum Aventos kapak mekanizması", birim:"adet", fiyat:0},
-    {id:"tandem", ad:"Tandem çekmece", ifade:"Blum tandem çekmece", birim:"adet", fiyat:0},
-    {id:"kasiklik", ad:"Kaşıklık", ifade:"kaşıklık", birim:"adet", fiyat:0},
-    {id:"cop", ad:"Çöp kovası", ifade:"ankastre çöp kovası", birim:"adet", fiyat:0},
-    {id:"tepsilik", ad:"Tepsilik", ifade:"tepsilik", birim:"adet", fiyat:0},
-    {id:"yagdanlik", ad:"Yağdanlık", ifade:"yağdanlık", birim:"adet", fiyat:0},
-    {id:"lambiri", ad:"Lambiri panel", ifade:"lambiri panel kaplama", birim:"m²", fiyat:0},
-    {id:"ayna", ad:"Ayna", ifade:"ayna", birim:"adet", fiyat:0},
-    {id:"kumas", ad:"Kumaş döşeme", ifade:"kumaş döşeme", birim:"adet", fiyat:0},
-    {id:"ent-komodin", ad:"Entegre komodin", ifade:"entegre komodin", birim:"adet", fiyat:0}
-  ]
+    {id:"led", ad:"LED aydınlatma", ifade:"LED aydınlatma", birim:"mtül", alan:["mutfak","gardirop","vestiyer","banyo","salon","yatak"], fiyat:0},
+    {id:"tandem", ad:"Blum tandem çekmece", ifade:"Blum tandem çekmece", birim:"adet", alan:["mutfak","gardirop","banyo","salon","yatak"], fiyat:0},
+    {id:"camli-ust", ad:"Camlı vitrin dolap", ifade:"camlı vitrin dolap", birim:"adet", alan:["mutfak","salon","gardirop"], fiyat:0},
+    {id:"aventos", ad:"Aventos kapak mekanizması", ifade:"Blum Aventos kapak mekanizması", birim:"adet", alan:["mutfak"], fiyat:0},
+    {id:"kose", ad:"Köşe sistemi (sihirli köşe)", ifade:"köşe sistemi", birim:"adet", alan:["mutfak"], fiyat:0},
+    {id:"kasiklik", ad:"Kaşıklık", ifade:"kaşıklık", birim:"adet", alan:["mutfak"], fiyat:0},
+    {id:"cop", ad:"Çöp kovası", ifade:"ankastre çöp kovası", birim:"adet", alan:["mutfak"], fiyat:0},
+    {id:"tepsilik", ad:"Tepsilik", ifade:"tepsilik", birim:"adet", alan:["mutfak"], fiyat:0},
+    {id:"yagdanlik", ad:"Yağdanlık", ifade:"yağdanlık", birim:"adet", alan:["mutfak"], fiyat:0},
+    {id:"gizli-masa", ad:"Hareketli / gizli masa", ifade:"hareketli masa", birim:"adet", alan:["mutfak","salon"], fiyat:0},
+    {id:"oturma-mutfak", ad:"Çekmeceli oturma alanı", ifade:"çekmeceli oturma alanı", birim:"mtül", alan:["mutfak"], fiyat:0},
+    {id:"aski", ad:"Askı borusu ve pantolonluk", ifade:"askı borusu ve pantolonluk", birim:"adet", alan:["gardirop"], fiyat:0},
+    {id:"surgu", ad:"Sürgü kapak sistemi", ifade:"sürgü kapak sistemi", birim:"adet", alan:["gardirop","vestiyer"], fiyat:0},
+    {id:"aynali-kapak", ad:"Aynalı kapak", ifade:"aynalı kapak", birim:"adet", alan:["gardirop","vestiyer"], fiyat:0},
+    {id:"ada-giyinme", ad:"Giyinme odası adası", ifade:"giyinme odası adası", birim:"adet", alan:["gardirop"], fiyat:0},
+    {id:"ayakkabi-raf", ad:"Ayakkabı rafı", ifade:"ayakkabı rafı", birim:"adet", alan:["gardirop"], fiyat:0},
+    {id:"ayakkabi-bolum", ad:"Ayakkabılık bölümü", ifade:"ayakkabılık bölümü", birim:"mtül", alan:["vestiyer"], fiyat:0},
+    {id:"ayna", ad:"Ayna", ifade:"ayna", birim:"adet", alan:["vestiyer","yatak"], fiyat:0},
+    {id:"askilik", ad:"Askılık / portmanto", ifade:"askılık", birim:"adet", alan:["vestiyer"], fiyat:0},
+    {id:"oturma", ad:"Oturma minderi", ifade:"oturma minderi", birim:"adet", alan:["vestiyer","yatak"], fiyat:0},
+    {id:"lambiri", ad:"Lambiri panel", ifade:"lambiri panel kaplama", birim:"m²", alan:["vestiyer","salon","yatak"], fiyat:0},
+    {id:"gomme-lavabo", ad:"Gömme seramik lavabo (Turkuaz)", ifade:"Turkuaz marka gömme seramik lavabo", birim:"adet", alan:["banyo"], fiyat:0},
+    {id:"hilton", ad:"Hilton lavabo tezgahı", ifade:"Hilton lavabo tezgahı", birim:"adet", alan:["banyo"], fiyat:0},
+    {id:"ledli-ayna", ad:"LED ışıklı dekoratif ayna", ifade:"LED ışıklı dekoratif ayna", birim:"adet", alan:["banyo"], fiyat:0},
+    {id:"aynali-ust", ad:"Aynalı üst dolap", ifade:"aynalı üst dolap", birim:"adet", alan:["banyo"], fiyat:0},
+    {id:"sepet", ad:"Raylı çamaşır sepeti", ifade:"raylı çamaşır sepeti", birim:"adet", alan:["banyo"], fiyat:0},
+    {id:"cimstone", ad:"Çimstone tezgah", ifade:"Çimstone tezgah", birim:"mtül", alan:["banyo"], fiyat:0},
+    {id:"kumas", ad:"Kumaş döşeme", ifade:"kumaş döşeme", birim:"adet", alan:["yatak"], fiyat:0},
+    {id:"ent-komodin", ad:"Entegre komodin", ifade:"entegre komodin", birim:"adet", alan:["yatak"], fiyat:0}
+  ],
+  surum:3
 };
 const MOB = { ayar:null, hedef:null, sec:null };
 function mobAyar(){ return MOB.ayar || MOB_VARSAYILAN; }
@@ -1205,19 +1222,24 @@ const mobBul = (liste, id) => (mobAyar()[liste] || []).find(x => x.id === id);
 function mobKapak(s){ const k = mobBul("kapaklar", s.kapak); if (!k) return null;
   const sr = (k.seriler || []).find(x => x.id === s.seri) || (k.seriler || [])[0];
   return {ad: sr ? sr.ad : k.ad, ifade: sr ? sr.ifade : k.ifade, oran: num(k.oran) + (sr ? num(sr.oran) : 0)}; }
-/** Eski kayıtlı ayarda yeni kapak düzeni yoksa varsayılan kapak listesini kullan. */
-function mobAyarUyarla(a){ if (!a || (a.kapaklar || []).some(k => k.seriler)) return a;
-  const eski = {}; (a.kapaklar || []).forEach(k => eski[k.id] = k);
-  a.kapaklar = clone(MOB_VARSAYILAN.kapaklar).map(k => { if (eski[k.id]) k.oran = num(eski[k.id].oran);
-    (k.seriler || []).forEach(sr => { if (eski[sr.id]) sr.oran = num(eski[sr.id].oran); }); return k; });
-  return a; }
+/** Eski kayıtlı ayarı yeni düzene taşır: kapak ve ekstra listesi yenilenir, girilmiş yüzde ve fiyatlar korunur. */
+function mobAyarUyarla(a){ if (!a || num(a.surum) >= MOB_VARSAYILAN.surum) return a;
+  const eskiK = {}; (a.kapaklar || []).forEach(k => { eskiK[k.id] = num(k.oran); (k.seriler || []).forEach(sr => eskiK[sr.id] = num(k.oran) + num(sr.oran)); });
+  const eskiE = {}; (a.ekstralar || []).forEach(e => eskiE[e.id] = num(e.fiyat));
+  a.kapaklar = clone(MOB_VARSAYILAN.kapaklar).map(k => { if (k.id in eskiK) k.oran = eskiK[k.id]; return k; });
+  a.ekstralar = clone(MOB_VARSAYILAN.ekstralar).map(e => { if (e.id in eskiE) e.fiyat = eskiE[e.id]; return e; });
+  const alan = {}; MOB_VARSAYILAN.urunler.forEach(u => alan[u.id] = u.alan); (a.urunler || []).forEach(u => { if (!u.alan) u.alan = alan[u.id] || "mutfak"; });
+  a.surum = MOB_VARSAYILAN.surum; return a; }
+/** Ürünün alanına uyan ekstralar (mutfak ekstraları gardıropta görünmez). */
+const MOB_ALAN = {mutfak:"Mutfak", gardirop:"Gardırop ve giyinme", vestiyer:"Vestiyer, dresuar, ayakkabılık", banyo:"Banyo", salon:"Salon (TV, kitaplık)", yatak:"Yatak odası"};
+function mobEkstralar(u){ return mobAyar().ekstralar.filter(e => !e.alan || !u || !u.alan || e.alan.includes(u.alan)); }
 function mobYeni(urunId){ const a = mobAyar(); const u = mobBul("urunler", urunId) || a.urunler[0];
-  return {urun:u.id, kapak:"balon", seri:"", govde:a.govdeler[0].id, mentese:a.menteseler[0].id, kulp:a.kulplar[0].id, ekstralar:{}, miktar:1}; }
+  return {urun:u.id, kapak:"balon", govde:a.govdeler[0].id, mentese:a.menteseler[0].id, kulp:a.kulplar[0].id, ekstralar:{}, miktar:1}; }
 /** Seçimlerden teklif metni, birim fiyat ve fiyat dökümü. */
 function mobHesap(s){
   const u = mobBul("urunler", s.urun), k = mobKapak(s), g = mobBul("govdeler", s.govde), me = mobBul("menteseler", s.mentese), ku = mobBul("kulplar", s.kulp);
   if (!u) return {metin:"", baslik:"", birim:"adet", birimFiyat:0, dokum:[], eksik:true};
-  const ex = Object.keys(s.ekstralar || {}).filter(id => num(s.ekstralar[id]) > 0).map(id => [mobBul("ekstralar", id), num(s.ekstralar[id])]).filter(z => z[0]);
+  const uygun = mobEkstralar(u); const ex = Object.keys(s.ekstralar || {}).filter(id => num(s.ekstralar[id]) > 0).map(id => [uygun.find(e => e.id === id), num(s.ekstralar[id])]).filter(z => z[0]);
   let metin = (g ? g.ifade + " gövde, " : "") + (!u.kapaksiz && k ? k.ifade + " kapaklı " : "") + u.metin + " yapılması";
   if (ex.length){ const ad = ex.map(([e, n]) => (e.birim === "adet" && n > 1 ? fmt.format(n) + " adet " : "") + e.ifade); metin += ", " + (ad.length > 1 ? ad.slice(0, -1).join(", ") + " ve " + ad[ad.length - 1] : ad[0]) + " dahil"; }
   metin += "."; if (me) metin += " Menteşe sistemleri " + me.ifade + " marka."; if (ku && ku.ifade) metin += " " + ku.ifade;
@@ -1240,9 +1262,8 @@ function mobModal(){
   // seçenekler
   h += '<div class="mobsec">';
   if (!u.kapaksiz) h += '<div class="libgroup">Kapak</div><div class="mobkap">' + a.kapaklar.map(k => '<button class="mobk'+(s.kapak === k.id ? " on" : "")+'" data-act="mobkap" data-v="'+k.id+'"><b>'+esc(k.ad)+'</b><small>'+esc(k.sinif)+(num(k.oran) ? " · +%"+fmt.format(num(k.oran)) : "")+'</small></button>').join("") + '</div>';
-  { const ks = mobBul("kapaklar", s.kapak); if (!u.kapaksiz && ks && ks.seriler && ks.seriler.length) h += '<div class="mobsel"><label class="fld"><span>Panel markası / serisi</span><select data-mob="seri">'+ks.seriler.map(x => '<option value="'+x.id+'"'+(s.seri === x.id ? " selected" : "")+'>'+esc(x.ad)+(num(x.oran) ? " (+%"+fmt.format(num(x.oran))+")" : "")+'</option>').join("")+'</select></label></div>'; }
   h += '<div class="libgroup">Gövde ve donanım</div><div class="mobsel">' + sec("govdeler","govde","Gövde") + sec("menteseler","mentese","Menteşe") + sec("kulplar","kulp","Kulp") + '</div>';
-  h += '<div class="libgroup">Ekstralar</div><div class="mobex">' + a.ekstralar.map(e => { const n = num((s.ekstralar || {})[e.id]); return '<label class="mobe'+(n ? " on" : "")+'"><input type="checkbox" data-mobex="'+e.id+'"'+(n ? " checked" : "")+'><span>'+esc(e.ad)+'</span>'+(n ? '<input type="text" inputmode="decimal" class="num" data-mobexn="'+e.id+'" value="'+numIn(n)+'" aria-label="'+esc(e.ad)+' miktarı"><small>'+esc(e.birim)+'</small>' : "")+'</label>'; }).join("") + '</div>';
+  h += '<div class="libgroup">Ekstralar · '+esc(MOB_ALAN[u.alan] || "")+'</div><div class="mobex">' + mobEkstralar(u).map(e => { const n = num((s.ekstralar || {})[e.id]); return '<label class="mobe'+(n ? " on" : "")+'"><input type="checkbox" data-mobex="'+e.id+'"'+(n ? " checked" : "")+'><span>'+esc(e.ad)+'</span>'+(n ? '<input type="text" inputmode="decimal" class="num" data-mobexn="'+e.id+'" value="'+numIn(n)+'" aria-label="'+esc(e.ad)+' miktarı"><small>'+esc(e.birim)+'</small>' : "")+'</label>'; }).join("") + '</div>';
   h += '<div class="libgroup">Ölçü</div><div class="mobolcu"><input type="text" inputmode="decimal" class="num" data-mob="miktar" value="'+numIn(s.miktar)+'" aria-label="Miktar"><span>'+esc(u.birim)+'</span></div></div>';
   // önizleme
   h += '<div class="mobon"><div class="libgroup">Teklifte görünecek</div><b>'+esc(r.baslik)+'</b><p>'+esc(r.metin)+'</p><div class="libgroup">Fiyat</div><table class="kufark">'+r.dokum.map(d => '<tr><th style="width:auto">'+esc(d[0])+'</th><td class="r">'+(d[1] ? money(d[1]) : "—")+'</td></tr>').join("")+'<tr><th style="width:auto"><b>Toplam</b></th><td class="r"><b>'+(r.toplam ? money(r.toplam) : "—")+'</b></td></tr></table>'
@@ -1274,17 +1295,15 @@ function mobAlan(el){ const s = MOB.sec; if (!s) return false;
 
 /* Mobilya seçenekleri: ürün taban fiyatı, kapak ve donanım yüzdesi, ekstra fiyatı (Yönetici). */
 function mobAyarHTML(){
-  const a = mobAyar(), sat = (liste, x, alanlar) => '<tr>'+alanlar.map(([k, tip]) => '<td>'+(tip === "metin" ? '<input type="text" data-mobayar="'+liste+'.'+x.id+'.'+k+'" value="'+esc(x[k] ?? "")+'">' : tip === "birim" ? '<select data-mobayar="'+liste+'.'+x.id+'.'+k+'">'+BIRIMLER.map(u => '<option'+(x[k]===u?" selected":"")+'>'+u+'</option>').join("")+'</select>' : '<input type="text" inputmode="decimal" class="num" data-mobayar="'+liste+'.'+x.id+'.'+k+'" data-n="1" value="'+numIn(x[k])+'">')+'</td>').join("")+'</tr>';
+  const a = mobAyar(), sat = (liste, x, alanlar) => '<tr>'+alanlar.map(([k, tip]) => '<td>'+(tip === "alan" ? '<small class="sub">'+esc((x[k] || []).map(z => MOB_ALAN[z] || z).join(", "))+'</small>' : tip === "metin" ? '<input type="text" data-mobayar="'+liste+'.'+x.id+'.'+k+'" value="'+esc(x[k] ?? "")+'">' : tip === "birim" ? '<select data-mobayar="'+liste+'.'+x.id+'.'+k+'">'+BIRIMLER.map(u => '<option'+(x[k]===u?" selected":"")+'>'+u+'</option>').join("")+'</select>' : '<input type="text" inputmode="decimal" class="num" data-mobayar="'+liste+'.'+x.id+'.'+k+'" data-n="1" value="'+numIn(x[k])+'">')+'</td>').join("")+'</tr>';
   const tablo = (baslik, liste, kolon, alanlar) => '<div class="libgroup">'+baslik+'</div><table class="mobtab"><thead><tr>'+kolon.map(k => '<th>'+k+'</th>').join("")+'</tr></thead><tbody>'+a[liste].map(x => sat(liste, x, alanlar)).join("")+'</tbody></table>';
   return '<div class="ms"><p class="sub" style="margin:0">Fiyatlar KDV hariç satış fiyatıdır. Kapak, gövde, menteşe ve kulp farkı ürünün taban fiyatına yüzde olarak eklenir. Boş bırakılan fiyat teklifte boş gelir, elle yazılır.</p></div><div class="ml">'
     + tablo("Ürünler (taban fiyat, standart kapakla)", "urunler", ["Ürün","Teklif metnindeki adı","Birim","Taban fiyat (₺)"], [["ad","metin"],["metin","metin"],["birim","birim"],["taban","sayi"]])
-    + tablo("Kapak türleri", "kapaklar", ["Kapak","Metindeki ifade","Sınıf","Fark (%)"], [["ad","metin"],["ifade","metin"],["sinif","metin"],["oran","sayi"]])
-    + '<div class="libgroup">Panel kapak markaları ve serileri (fark, Panel kapak farkına eklenir)</div><table class="mobtab"><thead><tr><th>Seri</th><th>Metindeki ifade</th><th>Fark (%)</th></tr></thead><tbody>'
-      + a.kapaklar.filter(k => k.seriler).flatMap(k => k.seriler).map(x => sat("seriler", x, [["ad","metin"],["ifade","metin"],["oran","sayi"]])).join("") + '</tbody></table>'
+    + tablo("Kapak türleri", "kapaklar", ["Kapak","Metindeki ifade","Marka / sınıf","Fark (%)"], [["ad","metin"],["ifade","metin"],["sinif","metin"],["oran","sayi"]])
     + tablo("Gövde", "govdeler", ["Gövde","Metindeki ifade","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
     + tablo("Menteşe ve ray", "menteseler", ["Marka","Metindeki ifade","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
     + tablo("Kulp", "kulplar", ["Kulp","Metne eklenen cümle","Fark (%)"], [["ad","metin"],["ifade","metin"],["oran","sayi"]])
-    + tablo("Ekstralar", "ekstralar", ["Ekstra","Metindeki ifade","Birim","Fiyat (₺)"], [["ad","metin"],["ifade","metin"],["birim","birim"],["fiyat","sayi"]])
+    + tablo("Ekstralar (yalnız işaretli alanlarda görünür)", "ekstralar", ["Ekstra","Metindeki ifade","Birim","Fiyat (₺)","Hangi mobilyada"], [["ad","metin"],["ifade","metin"],["birim","birim"],["fiyat","sayi"],["alan","alan"]])
     + '</div>';
 }
 let mobAyarT = null;
@@ -1448,8 +1467,9 @@ app.addEventListener("click", async e => {
     case "mobac": mobAc(bi, mi); return;
     case "mobkapat": MOB.sec = null; MOB.hedef = null; render(); return;
     case "mobkapat-bg": if (e.target === el){ MOB.sec = null; MOB.hedef = null; render(); } return;
-    case "mobur": { const eski = mobBul("urunler", MOB.sec.urun), u = mobBul("urunler", el.dataset.v); MOB.sec.urun = el.dataset.v; if (!eski || !u || eski.birim !== u.birim) MOB.sec.miktar = 1; render(); return; }
-    case "mobkap": MOB.sec.kapak = el.dataset.v; MOB.sec.seri = ""; render(); return;
+    case "mobur": { const eski = mobBul("urunler", MOB.sec.urun), u = mobBul("urunler", el.dataset.v); MOB.sec.urun = el.dataset.v; if (!eski || !u || eski.birim !== u.birim) MOB.sec.miktar = 1;
+      if (u){ const ok = mobEkstralar(u).map(e => e.id); Object.keys(MOB.sec.ekstralar || {}).forEach(id => { if (!ok.includes(id)) delete MOB.sec.ekstralar[id]; }); } render(); return; }
+    case "mobkap": MOB.sec.kapak = el.dataset.v; render(); return;
     case "mobekle": mobEkle(); return;
     case "kumobilya": kuAc("mobilya"); return;
     case "kukapat-bg": if (e.target === el){ KU.panel = null; render(); } return;
