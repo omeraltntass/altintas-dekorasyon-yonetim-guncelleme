@@ -79,6 +79,8 @@
     gecmis: function (id) { return istek('kutuphane', { islem: 'gecmis', id: id }) },
     saglik: function () { return istek('kutuphane', { islem: 'saglik' }) }
   }
+  // Akıllı Teklif Asistanı (yapay zeka) istekleri de bu kanaldan ana programa gider.
+  window.altintasKopru = { istek: istek }
   window.claude = {
     use: function (name) {
       return Promise.resolve(name === 'db' ? db : name === 'downloads' ? downloads : name === 'fiyat' ? fiyat : name === 'kutuphane' ? kutuphane : null)
