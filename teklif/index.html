@@ -594,6 +594,17 @@ table.pk td input{min-width:150px}
 .ic-seg{display:flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .ic-seg button{border:0;background:var(--surface);padding:8px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
 .ic-seg button.on{background:var(--brand);color:var(--brand-ink)}
+/* Yazdır: yalnız belge basılır (önizleme ve PDF için onay gerekmez) */
+@page{size:A4;margin:12mm}
+@media print{
+  body *{visibility:hidden}
+  #docEl,#docEl *{visibility:visible}
+  html,body{background:#fff !important}
+  .paperwrap{overflow:visible;padding:0}
+  #docEl{position:absolute;left:0;top:0;right:0;width:auto;margin:0;padding:4mm 0 0;box-shadow:none;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .d-keep,.d-madde,.d-sum,.d-sign,.d-cl,.d-cond,tr{break-inside:avoid}
+  .d-sec-h{break-after:avoid}
+}
 </style>
 <link rel="stylesheet" href="kurumsal.css">
 
@@ -1157,7 +1168,7 @@ function docTeklif(t){
 
 function viewPreview(){
   const t = cur();
-  let h = '<div class="top"><button class="btn ghost" data-act="open" data-id="'+t.id+'">← Editöre dön</button><div class="grow"><h1>Teklif belgesi</h1><div class="sub">'+esc(t.no)+' · Rev.'+t.rev+' · Fiyat görünümü: '+({genel:"Genel toplam",bolum:"Bölüm toplamları",madde:"Madde fiyatları"})[t.gorunum]+'</div></div><div class="seg" style="width:340px;max-width:100%">'+[["genel","Genel toplam"],["bolum","Bölüm"],["madde","Madde"]].map(([v,l]) => '<button data-act="gorunum" data-v="'+v+'" class="'+(t.gorunum===v?"on":"")+'">'+l+'</button>').join("")+'</div><div class="ic-seg" role="group" aria-label="Belge türü"><button data-act="icrapor" data-v="0" class="'+(S.icRapor ? "" : "on")+'">Müşteri teklifi</button><button data-act="icrapor" data-v="1" class="'+(S.icRapor ? "on" : "")+'">Firma içi rapor</button></div><button class="btn pri" data-act="pdf" data-kind="teklif">PDF indir</button></div>';
+  let h = '<div class="top"><button class="btn ghost" data-act="open" data-id="'+t.id+'">← Editöre dön</button><div class="grow"><h1>Teklif belgesi</h1><div class="sub">'+esc(t.no)+' · Rev.'+t.rev+' · Fiyat görünümü: '+({genel:"Genel toplam",bolum:"Bölüm toplamları",madde:"Madde fiyatları"})[t.gorunum]+'</div></div><div class="seg" style="width:340px;max-width:100%">'+[["genel","Genel toplam"],["bolum","Bölüm"],["madde","Madde"]].map(([v,l]) => '<button data-act="gorunum" data-v="'+v+'" class="'+(t.gorunum===v?"on":"")+'">'+l+'</button>').join("")+'</div><div class="ic-seg" role="group" aria-label="Belge türü"><button data-act="icrapor" data-v="0" class="'+(S.icRapor ? "" : "on")+'">Müşteri teklifi</button><button data-act="icrapor" data-v="1" class="'+(S.icRapor ? "on" : "")+'">Firma içi rapor</button></div><button class="btn" data-act="yazdir" title="Belgeyi yazıcıya gönderir">Yazdır</button><button class="btn pri" data-act="pdf" data-kind="teklif">PDF indir</button></div>';
   if (!S.ayar.firma.showroomAdres && !S.ayar.firma.fabrikaAdres) h += '<div class="banner">Belgenin üst ve alt bilgisindeki firma adresleri boş. <button class="btn sm" data-act="go" data-v="settings">Firma bilgilerini girin</button></div>';
   return h + '<div class="paperwrap">'+(S.icRapor ? docIcRapor(t) : docTeklif(t))+'</div>';
 }
@@ -1216,7 +1227,7 @@ function docSozlesme(t){
 function viewContract(){
   const t = cur(); const s = ensureSz(t);
   const eksik = szEksik(t);
-  let h = '<div class="top"><button class="btn ghost" data-act="open" data-id="'+t.id+'">← Teklife dön</button><div class="grow"><h1>Sözleşme '+esc(s.no)+'</h1><div class="sub">Dayanak: '+esc(t.no)+' Rev.'+t.rev+' · '+esc(t.musteri.ad)+'</div></div><button class="btn pri" data-act="pdf" data-kind="sozlesme">PDF indir</button></div>';
+  let h = '<div class="top"><button class="btn ghost" data-act="open" data-id="'+t.id+'">← Teklife dön</button><div class="grow"><h1>Sözleşme '+esc(s.no)+'</h1><div class="sub">Dayanak: '+esc(t.no)+' Rev.'+t.rev+' · '+esc(t.musteri.ad)+'</div></div><button class="btn" data-act="yazdir" title="Belgeyi yazıcıya gönderir">Yazdır</button><button class="btn pri" data-act="pdf" data-kind="sozlesme">PDF indir</button></div>';
   if (t.durum !== "Onaylandı") h += '<div class="banner">Bu teklif henüz "Onaylandı" durumunda değil. Sözleşme genelde müşteri onayından sonra hazırlanır. <button class="btn sm" data-act="approve">Onaylandı olarak işaretle</button></div>';
   h += '<div class="ed"><div class="ed-main"><section class="card"><h2>Sözleşme bilgileri</h2><div class="grid">'
     + fld("Sözleşme no", inp("sozlesme.no", s.no)) + fld("Sözleşme tarihi", inp("sozlesme.tarih", s.tarih, {type:"date"}))
@@ -2570,10 +2581,7 @@ function svgToPng(src, size){
 }
 async function makePdf(kind){
   const t = cur(); const el = document.getElementById("docEl"); if (!el || !t) return;
-  if (kind === "teklif" && fyOnayli(t) && !fyHazir(t)){
-    if (!fyOnaylar()){ toast("Bu teklifin fiyatı henüz onaylanmadı. Teklif ekranındaki \"Onaya gönder\" ile Ahmet Bey'e gönderin."); return; }
-    if (!(await fyIslem(t, "onayla"))) return;
-  }
+  // PDF almak fiyat onayı istemez ve onay vermez; onay yalnız "Gönderildi"/"Onaylandı" durumuna geçerken aranır (fyDurumIzin).
   if (!window.html2pdf){ toast("PDF aracı yüklenemedi. Sayfayı yenileyip tekrar deneyin."); return; }
   await getDl();
   if (!S.dl){ toast("Bu görünümde dosya indirme kullanılamıyor."); return; }
@@ -2714,6 +2722,7 @@ app.addEventListener("click", async e => {
     case "szodel": t.sozlesme.odemeler.splice(ii, 1); markDirty(t); render(); return;
     case "szoreset": { const c = calc(t); t.sozlesme.odemeler = t.odemePlani.map(o => ({tarih:"", yontem:"Havale / EFT", tutar:Math.round(c.odemeBaz*num(o.oran)/100*100)/100, aciklama:o.aciklama})); markDirty(t); render(); return; }
     case "pdf": if (el.dataset.kind === "teklif" && S.icRapor){ makePdf("ic"); return; } if (el.dataset.kind === "teklif" && asPdfEngel(t)) return; makePdf(el.dataset.kind); return;
+    case "yazdir": window.print(); return;
     case "togglecost": S.showCost = !S.showCost; try { localStorage.setItem("altintas_showCost", S.showCost ? "1" : "0"); } catch(err){} render(); return;
     case "copy": { const n = clone(t); n.id = uid(); n.no = nextNo("ALT", S.teklifler, x => x.no); n.rev = 1; n.durum = "Taslak"; n.sozlesme = null; n.tarih = today(); n.olusturma = new Date().toISOString(); n.musteri = {ad:"", telefon:"", eposta:"", adres:"", kimlikNo:""}; n.proje = {ad:t.proje.ad, adres:""}; n.fiyatOnayi = fyAcik(); delete n.fiyatNeden; S.teklifler.push(n); S.curId = n.id; markDirty(n); render(); window.scrollTo(0,0); toast(t.no+" kopyalandı: "+n.no+". Müşteri bilgilerini girin."); return; }
     case "csv": {
