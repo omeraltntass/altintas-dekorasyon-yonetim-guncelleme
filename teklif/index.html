@@ -124,6 +124,10 @@ table.list tbody tr:hover td{background:var(--sunken)}
 .bh input.bname:hover{border-color:var(--line)}
 .bh .btot{font-weight:700;font-variant-numeric:tabular-nums;min-width:120px;text-align:right}
 .bh .bgot{width:150px}
+.bh .bfy{display:inline-grid;grid-auto-flow:column;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--paper,#fff)}
+.bh .bfy button{all:unset;cursor:pointer;padding:5px 9px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.bh .bfy button.on{background:var(--brand);color:var(--brand-ink)}
+.bh .bfy button:focus-visible{outline:2px solid var(--accent)}
 .maddeler{display:grid}
 .madde{display:grid;grid-template-columns:40px minmax(0,1fr) 300px auto;gap:8px 12px;padding:12px;border-bottom:1px solid var(--line);align-items:start}
 .madde .mn{font-weight:800;color:var(--accent);padding-top:7px;font-variant-numeric:tabular-nums}
@@ -260,6 +264,8 @@ code.ph{font-size:11.5px;background:var(--sunken);border:1px solid var(--line);b
 .d-sum .g{border-top:1px solid #1c2733;margin-top:6px;padding-top:8px;font-weight:800;font-size:15px;color:#1c2733}
 .d-sum .g span:first-child{color:#1c2733;font-size:11px;letter-spacing:.08em;align-self:center}
 .d-sum .yz{font-size:10.5px;color:#6b7480;font-style:italic;text-align:right}
+.d-sum .l span:last-child{white-space:nowrap}
+.d-sum .d-diger small{display:block;font-size:10px;font-weight:400;opacity:.75}
 .d-cond{margin-top:26px;display:grid;grid-template-columns:1fr;gap:28px}
 .d-cond h4{margin:0 0 6px;font-size:9.5px;font-weight:800;letter-spacing:.16em;color:#6b7480}
 .d-cond ol{margin:0;padding-left:16px;color:#3a434d;display:grid;gap:3px}
@@ -761,6 +767,33 @@ function calc(t){
   const kar = matrah - maliyet;
   return {kalem, ara, iskonto, matrah, kdv, dahil:matrah + kdv, odemeBaz: t.kdvGoster === "dahil" ? matrah + kdv : matrah, maliyet, kar, marj: matrah > 0 ? kar / matrah * 100 : 0};
 }
+/* fiyat görünümü: genel / bolum / secili (bölüm bölüm seçilir) / madde */
+const GORUNUM = [["genel","Genel toplam"],["bolum","Bölüm toplamları"],["secili","Seçili bölümler"],["madde","Madde fiyatları"]];
+const gorunumAd = g => (GORUNUM.find(x => x[0] === g) || GORUNUM[0])[1];
+function bFiyat(t, b){ const g = t.gorunum; if (g === "secili") return b.fiyat === "madde" || b.fiyat === "bolum" ? b.fiyat : "yok"; return g === "genel" ? "yok" : (g === "madde" ? "madde" : "bolum"); }
+const bolumFiyatli = (t, b) => bFiyat(t, b) !== "yok";
+const maddeFiyatli = (t, b) => bFiyat(t, b) === "madde";
+function seciliOzet(t, c){
+  c = c || calc(t); const bl = doluBolumler(t);
+  const no = b => two(bl.indexOf(b) + 1);
+  const fl = bl.filter(b => bolumFiyatli(t, b)), dl = bl.filter(b => !bolumFiyatli(t, b));
+  const fs = fl.reduce((s, b) => s + bolumToplam(b), 0);
+  return {fl, dl, fs, diger: c.ara - fs, no};
+}
+function seciliSatirlar(t, c){
+  const o = seciliOzet(t, c); let h = "";
+  o.fl.forEach(b => { h += '<div class="l"><span>'+o.no(b)+' '+esc(b.ad)+'</span><span>'+money(bolumToplam(b))+'</span></div>'; });
+  if (o.dl.length) h += '<div class="l d-diger"><span>Diğer bölümler toplamı<small>'+o.dl.map(o.no).join(", ")+' numaralı bölümler</small></span><span>'+money(Math.max(0, o.diger))+'</span></div>';
+  return h;
+}
+function seciliBilgi(t, c){
+  if (t.gorunum !== "secili") return "";
+  const o = seciliOzet(t, c);
+  if (!o.fl.length) return '<div class="warnbox">Henüz fiyatı yazılacak bölüm seçmediniz. Bölüm başlığındaki "Toplam" ya da "Madde" düğmesine basın.</div>';
+  if (o.diger < -0.5) return '<div class="badbox">Fiyatı yazılan bölümlerin toplamı ('+money(o.fs)+') genel toplamdan büyük. Götürü toplamı kontrol edin.</div>';
+  if (!o.dl.length) return '<div class="hint">Bütün bölümlerin fiyatı yazılıyor.</div>';
+  return '<div class="hint">Fiyatı ayrı yazılmayan '+o.dl.length+' bölüm belgede tek satırda <b>'+money(o.diger)+'</b> olarak görünür.'+(o.diger <= 0.5 ? ' Bu bölümlere fiyat ya da "Götürü toplam" girin.' : "")+'</div>';
+}
 
 /* ---------- akıllı madde ---------- */
 const OPT_RE = /\[([^\[\]]*\|[^\[\]]*)\]/g;
@@ -897,6 +930,7 @@ function viewEdit(){
     h += '<div class="bolum'+(b.maddeler.length || num(b.goturu) ? "" : " bos")+'"><div class="bh"><span class="bn">'+(asBolNo(t, bi) ? two(asBolNo(t, bi)) : "··")+'</span>'+inp("bolumler."+bi+".ad", b.ad, {cls:"bname", aria:"Bölüm adı"})
       + inp("bolumler."+bi+".goturu", b.goturu, {n:1, cls:"bgot", ph:"Götürü bölüm bedeli", aria:"Götürü bölüm bedeli"})
       + (sc ? inp("bolumler."+bi+".goturuMaliyet", b.goturuMaliyet, {n:1, cls:"bgot", ph:"Götürü bölüm maliyeti", aria:"Götürü bölüm maliyeti"}) : "")
+      + (t.gorunum === "secili" ? '<span class="bfy" role="group" aria-label="Bu bölümün fiyatı belgede">'+[["yok","Fiyatsız"],["bolum","Toplam"],["madde","Madde"]].map(([v,l]) => '<button data-act="bfiyat" data-b="'+bi+'" data-v="'+v+'" class="'+(bFiyat(t, b)===v?"on":"")+'" aria-pressed="'+(bFiyat(t, b)===v)+'" title="'+({yok:"Bu bölümün fiyatı belgede yazmaz, genel toplama dahil olur",bolum:"Belgede bu bölümün toplamı yazar",madde:"Belgede bu bölümün madde fiyatları ve toplamı yazar"})[v]+'">'+l+'</button>').join("")+'</span>' : "")
       + '<span class="btot" data-calc="bolum:'+bi+'">'+money(bolumToplam(b))+'</span>'
       + '<span><button class="icon" data-act="bup" data-b="'+bi+'" title="Yukarı taşı" aria-label="Bölümü yukarı taşı">↑</button><button class="icon" data-act="bdown" data-b="'+bi+'" title="Aşağı taşı" aria-label="Bölümü aşağı taşı">↓</button><button class="icon del" data-act="bdel" data-b="'+bi+'" title="Bölümü sil" aria-label="Bölümü sil">✕</button></span></div>'+(fy ? fyBolumHTML(b, bi) : "")+'<div class="maddeler">';
     b.maddeler.forEach((m, mi) => {
@@ -937,12 +971,12 @@ function asideHTML(t, c){
   const g = t.gorunum;
   const fark = num(t.genelGoturu) > 0 && Math.abs(num(t.genelGoturu) - c.kalem) > 0.5 && c.kalem > 0;
   let h = '<aside class="aside"><section class="card"><h2>Müşteri fiyatı nasıl görsün?</h2><div class="seg" role="group" aria-label="Fiyat görünümü">'
-    + [["genel","Genel toplam"],["bolum","Bölüm toplamları"],["madde","Madde fiyatları"]].map(([v,l]) => '<button data-act="gorunum" data-v="'+v+'" class="'+(g===v?"on":"")+'" aria-pressed="'+(g===v)+'">'+l+'</button>').join("")
-    + '</div><div class="hint">'+({genel:"Belgede maddeler fiyatsız, en altta tek toplam görünür.", bolum:"Her bölümün sonunda bölüm toplamı, en altta genel toplam görünür.", madde:"Her maddenin miktarı, birim fiyatı ve tutarı görünür."})[g]+'</div></section>';
+    + GORUNUM.map(([v,l]) => '<button data-act="gorunum" data-v="'+v+'" class="'+(g===v?"on":"")+'" aria-pressed="'+(g===v)+'">'+l+'</button>').join("")
+    + '</div><div class="hint">'+({genel:"Belgede maddeler fiyatsız, en altta tek toplam görünür.", bolum:"Her bölümün sonunda bölüm toplamı, en altta genel toplam görünür.", secili:"Fiyatı yazılacak bölümleri bölüm başlığından seçin (Toplam ya da Madde). Diğer bölümler fiyatsız görünür, toplamları belgede tek satırda yazar.", madde:"Her maddenin miktarı, birim fiyatı ve tutarı görünür."})[g]+'</div><div data-calc="secili">'+seciliBilgi(t, c)+'</div></section>';
   h += '<section class="card"><h2>Fiyat</h2>'
     + '<div class="tl"><span>Kalemlerden hesaplanan</span><span data-calc="kalem">'+money(c.kalem)+'</span></div>'
     + fld("Götürü toplam (isteğe bağlı)", inp("genelGoturu", t.genelGoturu, {n:1, ph:"Boşsa kalem toplamı kullanılır"}))
-    + '<div data-calc="fark">'+(fark ? '<div class="warnbox">Götürü toplam kalem toplamından farklı. '+(g!=="genel"?"Belgede bölüm/madde tutarları ile toplam tutmayacak.":"Müşteri yalnızca götürü toplamı görür.")+'</div>' : "")+'</div>'
+    + '<div data-calc="fark">'+(fark ? '<div class="warnbox">Götürü toplam kalem toplamından farklı. '+(g==="secili"?"Fark, fiyatı yazılmayan bölümlerin satırına yansır.":g!=="genel"?"Belgede bölüm/madde tutarları ile toplam tutmayacak.":"Müşteri yalnızca götürü toplamı görür.")+'</div>' : "")+'</div>'
     + fld("İskonto (₺)", inp("iskonto", t.iskonto, {n:1}))
     + '<div class="grid" style="grid-template-columns:1fr 1fr">'+fld("KDV oranı", '<select data-k="kdvOran" data-n="1">'+[0,1,10,20].map(v => '<option value="'+v+'"'+(num(t.kdvOran)===v?" selected":"")+'>%'+v+'</option>').join("")+'</select>')
     + fld("Belgede KDV", '<select data-k="kdvGoster"><option value="haric"'+(t.kdvGoster!=="dahil"?" selected":"")+'>Hariç yaz</option><option value="dahil"'+(t.kdvGoster==="dahil"?" selected":"")+'>Dahil göster</option></select>')+'</div>'
@@ -977,7 +1011,8 @@ function updateCalc(){
     else if (k === "kdv") el.textContent = money(c.kdv);
     else if (k === "genel") el.textContent = money(t.kdvGoster==="dahil"?c.dahil:c.matrah);
     else if (k === "yazi") el.textContent = "Yalnız " + yaziyla(t.kdvGoster==="dahil"?c.dahil:c.matrah);
-    else if (k === "fark"){ const fark = num(t.genelGoturu) > 0 && Math.abs(num(t.genelGoturu) - c.kalem) > 0.5 && c.kalem > 0; el.innerHTML = fark ? '<div class="warnbox">Götürü toplam kalem toplamından farklı. '+(t.gorunum!=="genel"?"Belgede bölüm/madde tutarları ile toplam tutmayacak.":"Müşteri yalnızca götürü toplamı görür.")+'</div>' : ""; }
+    else if (k === "fark"){ const fark = num(t.genelGoturu) > 0 && Math.abs(num(t.genelGoturu) - c.kalem) > 0.5 && c.kalem > 0; el.innerHTML = fark ? '<div class="warnbox">Götürü toplam kalem toplamından farklı. '+(t.gorunum==="secili"?"Fark, fiyatı yazılmayan bölümlerin satırına yansır.":t.gorunum!=="genel"?"Belgede bölüm/madde tutarları ile toplam tutmayacak.":"Müşteri yalnızca götürü toplamı görür.")+'</div>' : ""; }
+    else if (k === "secili") el.innerHTML = seciliBilgi(t, c);
     else if (k === "sz-odsum") el.innerHTML = szOdemeCheck(t);
     else if (k === "rozet"){ const m = t.bolumler[a] && t.bolumler[a].maddeler[b]; if (m) el.innerHTML = fyRozet(m); }
     else if (k === "bozet"){ const bo = t.bolumler[a]; if (bo) el.textContent = fyBolumOzet(bo); }
@@ -1151,12 +1186,13 @@ function docTeklif(t){
   doluBolumler(t).forEach((b, bi) => {
     const ms = b.maddeler.map((m, mi) => {
       return '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(m.baslik?'<b>'+esc(m.baslik)+'</b>':"")+(m.aciklama?'<p>'+esc(m.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(m.not?'<p class="note">Not: '+esc(m.not)+'</p>':"")+'</div>'
-        + (g === "madde" ? '<div class="d-ma"><span>'+fmt.format(num(m.miktar))+' '+esc(m.birim)+' × '+money(num(m.birimFiyat))+'</span><b>'+money(maddeTutar(m))+'</b></div>' : '<div></div>') + '</div>';
+        + (maddeFiyatli(t, b) ? '<div class="d-ma"><span>'+fmt.format(num(m.miktar))+' '+esc(m.birim)+' × '+money(num(m.birimFiyat))+'</span><b>'+money(maddeTutar(m))+'</b></div>' : '<div></div>') + '</div>';
     });
-    h += '<section class="d-sec">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>', ms, g !== "genel" ? '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>' : "") + '</section>';
+    h += '<section class="d-sec">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>', ms, bolumFiyatli(t, b) ? '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>' : "") + '</section>';
   });
   h += '<div class="d-sum">';
   if (g === "bolum") doluBolumler(t).forEach((b, bi) => { h += '<div class="l"><span>'+two(bi+1)+' '+esc(b.ad)+'</span><span>'+money(bolumToplam(b))+'</span></div>'; });
+  if (g === "secili") h += seciliSatirlar(t, c);
   if (c.iskonto > 0){ h += '<div class="l"><span>Ara toplam</span><span>'+money(c.ara)+'</span></div><div class="l"><span>İskonto</span><span>−'+money(c.iskonto)+'</span></div>'; }
   if (t.kdvGoster === "dahil"){ h += '<div class="l"><span>Toplam (KDV hariç)</span><span>'+money(c.matrah)+'</span></div><div class="l"><span>KDV %'+num(t.kdvOran)+'</span><span>'+money(c.kdv)+'</span></div>'; }
   h += '<div class="l g"><span>'+(t.kdvGoster==="dahil"?"GENEL TOPLAM":"GENEL TOPLAM (KDV HARİÇ)")+'</span><span>'+money(toplamGoster)+'</span></div><div class="yz">Yalnız '+esc(yaziyla(toplamGoster))+'</div></div>';
@@ -1168,7 +1204,7 @@ function docTeklif(t){
 
 function viewPreview(){
   const t = cur();
-  let h = '<div class="top"><button class="btn ghost" data-act="open" data-id="'+t.id+'">← Editöre dön</button><div class="grow"><h1>Teklif belgesi</h1><div class="sub">'+esc(t.no)+' · Rev.'+t.rev+' · Fiyat görünümü: '+({genel:"Genel toplam",bolum:"Bölüm toplamları",madde:"Madde fiyatları"})[t.gorunum]+'</div></div><div class="seg" style="width:340px;max-width:100%">'+[["genel","Genel toplam"],["bolum","Bölüm"],["madde","Madde"]].map(([v,l]) => '<button data-act="gorunum" data-v="'+v+'" class="'+(t.gorunum===v?"on":"")+'">'+l+'</button>').join("")+'</div><div class="ic-seg" role="group" aria-label="Belge türü"><button data-act="icrapor" data-v="0" class="'+(S.icRapor ? "" : "on")+'">Müşteri teklifi</button><button data-act="icrapor" data-v="1" class="'+(S.icRapor ? "on" : "")+'">Firma içi rapor</button></div><button class="btn" data-act="yazdir" title="Belgeyi yazıcıya gönderir">Yazdır</button><button class="btn pri" data-act="pdf" data-kind="teklif">PDF indir</button></div>';
+  let h = '<div class="top"><button class="btn ghost" data-act="open" data-id="'+t.id+'">← Editöre dön</button><div class="grow"><h1>Teklif belgesi</h1><div class="sub">'+esc(t.no)+' · Rev.'+t.rev+' · Fiyat görünümü: '+gorunumAd(t.gorunum)+'</div></div><div class="seg" style="width:420px;max-width:100%">'+[["genel","Genel toplam"],["bolum","Bölüm"],["secili","Seçili"],["madde","Madde"]].map(([v,l]) => '<button data-act="gorunum" data-v="'+v+'" class="'+(t.gorunum===v?"on":"")+'">'+l+'</button>').join("")+'</div><div class="ic-seg" role="group" aria-label="Belge türü"><button data-act="icrapor" data-v="0" class="'+(S.icRapor ? "" : "on")+'">Müşteri teklifi</button><button data-act="icrapor" data-v="1" class="'+(S.icRapor ? "on" : "")+'">Firma içi rapor</button></div><button class="btn" data-act="yazdir" title="Belgeyi yazıcıya gönderir">Yazdır</button><button class="btn pri" data-act="pdf" data-kind="teklif">PDF indir</button></div>';
   if (!S.ayar.firma.showroomAdres && !S.ayar.firma.fabrikaAdres) h += '<div class="banner">Belgenin üst ve alt bilgisindeki firma adresleri boş. <button class="btn sm" data-act="go" data-v="settings">Firma bilgilerini girin</button></div>';
   return h + '<div class="paperwrap">'+(S.icRapor ? docIcRapor(t) : docTeklif(t))+'</div>';
 }
@@ -1210,8 +1246,8 @@ function docSozlesme(t){
   // Ek-1
   h += '<div class="d-ek pb"><h3>EK-1 · İŞ KAPSAMI</h3><div class="sub" style="color:#6b7480;font-size:11px">'+esc(t.no)+' Rev.'+t.rev+' numaralı onaylı tekliften alınmıştır.</div>';
   doluBolumler(t).forEach((b, bi) => {
-    const ms = b.maddeler.map((mm, mi) => '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(mm.baslik?'<b>'+esc(mm.baslik)+'</b>':"")+(mm.aciklama?'<p>'+esc(mm.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(mm.not?'<p class="note">Not: '+esc(mm.not)+'</p>':"")+'</div>'+(t.gorunum==="madde"?'<div class="d-ma"><span>'+fmt.format(num(mm.miktar))+' '+esc(mm.birim)+'</span><b>'+money(maddeTutar(mm))+'</b></div>':'<div></div>')+'</div>');
-    h += '<section class="d-sec" style="margin-top:14px">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>', ms, t.gorunum !== "genel" ? '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>' : "") + '</section>';
+    const ms = b.maddeler.map((mm, mi) => '<div class="d-madde"><span class="n">'+(bi+1)+'.'+(mi+1)+'</span><div>'+(mm.baslik?'<b>'+esc(mm.baslik)+'</b>':"")+(mm.aciklama?'<p>'+esc(mm.aciklama).replace(/\n/g,"<br>")+'</p>':"")+(mm.not?'<p class="note">Not: '+esc(mm.not)+'</p>':"")+'</div>'+(maddeFiyatli(t, b)?'<div class="d-ma"><span>'+fmt.format(num(mm.miktar))+' '+esc(mm.birim)+'</span><b>'+money(maddeTutar(mm))+'</b></div>':'<div></div>')+'</div>');
+    h += '<section class="d-sec" style="margin-top:14px">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(b.ad)+'</h3></div>', ms, bolumFiyatli(t, b) ? '<div class="d-sec-t"><span>'+esc(b.ad)+' toplamı</span>'+money(bolumToplam(b))+'</div>' : "") + '</section>';
   });
   h += '</div>';
   // Ek-2
@@ -1758,8 +1794,8 @@ function docTeklifKurumsal(t){
     h += '<div class="d-keep">'+bas(oda ? "Oda oda uygulama teklifi" : "Detaylı iş kalemleri")+'</div>';
     bl.forEach((bo, bi) => {
       const ms = bo.maddeler.map((m, mi) => { const tk = maddeTeknik(m); return '<div class="d-madde"><span class="n">'+(oda ? two(bi+1)+'.'+two(mi+1) : (bi+1)+'.'+(mi+1))+'</span><div>'+(m.baslik?'<b>'+esc(m.baslik)+'</b>':"")+(m.aciklama ? metinHTML(m.aciklama) : "")+(tk.length ? (mobTur(m) ? '<div class="d-mt-h">Kullanılacak malzeme ve markalar</div>' : "")+'<table class="d-mt">'+tk.map(r => '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join("")+'</table>' : "")+(m.not?'<p class="note">Not: '+esc(m.not)+'</p>':"")+'</div>'
-        + (g === "madde" ? '<div class="d-ma"><span>'+fmt.format(num(m.miktar))+' '+esc(m.birim)+' × '+money(num(m.birimFiyat))+'</span><b>'+money(maddeTutar(m))+'</b></div>' : '<div></div>') + '</div>'; });
-      h += '<section class="d-sec">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(bo.ad)+'</h3></div>', ms, g !== "genel" ? '<div class="d-sec-t"><span>'+esc(bo.ad)+' toplamı</span>'+money(bolumToplam(bo))+'</div>' : "") + '</section>';
+        + (maddeFiyatli(t, bo) ? '<div class="d-ma"><span>'+fmt.format(num(m.miktar))+' '+esc(m.birim)+' × '+money(num(m.birimFiyat))+'</span><b>'+money(maddeTutar(m))+'</b></div>' : '<div></div>') + '</div>'; });
+      h += '<section class="d-sec">' + bolumBlok('<div class="d-sec-h"><span class="d-sec-n">'+two(bi+1)+'</span><h3>'+esc(bo.ad)+'</h3></div>', ms, bolumFiyatli(t, bo) ? '<div class="d-sec-t"><span>'+esc(bo.ad)+' toplamı</span>'+money(bolumToplam(bo))+'</div>' : "") + '</section>';
     });
   }
   const mz = belgeMalzemeler(t);
@@ -1767,6 +1803,7 @@ function docTeklifKurumsal(t){
   if (gors.length) h += '<div class="d-keep">'+bas("Proje görselleri")+'<div class="d-gors">'+gors.map(g => '<figure><img src="'+g.src+'" alt=""><figcaption>'+esc(g.ad || "")+'</figcaption></figure>').join("")+'</div></div>';
   h += '<div class="d-keep">'+bas("Fiyat özeti ve genel toplam")+'<div class="d-sum">';
   if (g === "bolum") bl.forEach((bo, bi) => { h += '<div class="l"><span>'+two(bi+1)+' '+esc(bo.ad)+'</span><span>'+money(bolumToplam(bo))+'</span></div>'; });
+  if (g === "secili") h += seciliSatirlar(t, c);
   if (c.iskonto > 0){ h += '<div class="l"><span>Ara toplam</span><span>'+money(c.ara)+'</span></div><div class="l"><span>İskonto</span><span>−'+money(c.iskonto)+'</span></div>'; }
   if (t.kdvGoster === "dahil"){ h += '<div class="l"><span>Toplam (KDV hariç)</span><span>'+money(c.matrah)+'</span></div><div class="l"><span>KDV %'+num(t.kdvOran)+'</span><span>'+money(c.kdv)+'</span></div>'; }
   h += '<div class="l g"><span>'+(t.kdvGoster==="dahil"?"GENEL TOPLAM":"GENEL TOPLAM (KDV HARİÇ)")+'</span><span>'+money(toplamGoster)+'</span></div><div class="yz">Yalnız '+esc(yaziyla(toplamGoster))+'</div></div>'
@@ -1857,10 +1894,10 @@ function asIncele(t){
   if (!mukerrer && bl.length) add("ok", "mukerrer", "Mükerrer iş kalemi bulunamadı.");
   // fiyat kontrolü
   let fiyatSorun = 0;
-  if (t.gorunum === "madde") t.bolumler.forEach((b, bi) => b.maddeler.forEach((m, mi) => { if (!num(m.birimFiyat) && !num(b.goturu)){ fiyatSorun++; add("kritik", "fiyat", asNo(t, bi, mi)+" numaralı maddenin fiyatı yok, belgede madde fiyatları görünüyor.", [git(bi, mi)], {bi, mi}); } }));
+  t.bolumler.forEach((b, bi) => { if (maddeFiyatli(t, b)) b.maddeler.forEach((m, mi) => { if (!num(m.birimFiyat) && !num(b.goturu)){ fiyatSorun++; add("kritik", "fiyat", asNo(t, bi, mi)+" numaralı maddenin fiyatı yok, belgede madde fiyatları görünüyor.", [git(bi, mi)], {bi, mi}); } }); });
   t.bolumler.forEach((b, bi) => b.maddeler.forEach((m, mi) => { if (num(m.birimFiyat) > 0 && !num(m.miktar)){ fiyatSorun++; add("kritik", "fiyat", asNo(t, bi, mi)+" numaralı maddede birim fiyat var ama miktar 0.", [git(bi, mi)], {bi, mi}); } }));
-  t.bolumler.forEach((b, bi) => { if (num(b.goturu) > 0 && bolumHesap(b) > 0 && Math.abs(num(b.goturu) - bolumHesap(b)) > 0.5 && t.gorunum === "madde"){ fiyatSorun++; add("uyari", "fiyat", b.ad + " bölümünde götürü bedel madde toplamından farklı; belgede tutarlar uyuşmayacak.", [git(bi, null)]); } });
-  if (num(t.genelGoturu) > 0 && c.kalem > 0 && Math.abs(num(t.genelGoturu) - c.kalem) > 0.5 && t.gorunum !== "genel"){ fiyatSorun++; add("uyari", "fiyat", "Götürü genel toplam kalem toplamından farklı; müşteri bölüm/madde tutarlarıyla toplamı karşılaştırınca fark görür."); }
+  t.bolumler.forEach((b, bi) => { if (num(b.goturu) > 0 && bolumHesap(b) > 0 && Math.abs(num(b.goturu) - bolumHesap(b)) > 0.5 && maddeFiyatli(t, b)){ fiyatSorun++; add("uyari", "fiyat", b.ad + " bölümünde götürü bedel madde toplamından farklı; belgede tutarlar uyuşmayacak.", [git(bi, null)]); } });
+  if (num(t.genelGoturu) > 0 && c.kalem > 0 && Math.abs(num(t.genelGoturu) - c.kalem) > 0.5 && t.gorunum !== "genel" && t.gorunum !== "secili"){ fiyatSorun++; add("uyari", "fiyat", "Götürü genel toplam kalem toplamından farklı; müşteri bölüm/madde tutarlarıyla toplamı karşılaştırınca fark görür."); }
   if (c.iskonto > c.ara && c.ara > 0){ fiyatSorun++; add("kritik", "fiyat", "İskonto ara toplamdan büyük."); }
   if (!c.matrah && bl.length){ fiyatSorun++; add("kritik", "fiyat", "Teklifin toplam tutarı 0."); }
   if (!fiyatSorun && c.matrah) add("ok", "fiyat", "Miktar, birim fiyat ve toplam tutarlar tutarlı.");
@@ -2660,6 +2697,7 @@ app.addEventListener("click", async e => {
     case "fygeri": await fyIslem(t, "geri"); return;
     case "fyyenile": await fyListeYukle(); fyDurumYenile(t.id); return;
     case "gorunum": t.gorunum = el.dataset.v; markDirty(t); render(); return;
+    case "bfiyat": { const bo = t.bolumler[+el.dataset.b]; if (!bo) return; bo.fiyat = el.dataset.v; markDirty(t); render(); return; }
     case "revize": { const n = clone(t); n.id = uid(); n.rev = Math.max(...S.teklifler.filter(x => x.no === t.no).map(x => x.rev)) + 1; n.durum = "Taslak"; n.sozlesme = null; n.tarih = today(); n.olusturma = new Date().toISOString(); S.teklifler.push(n); S.curId = n.id; markDirty(n); render(); toast("Rev."+n.rev+" oluşturuldu; Rev."+t.rev+" olduğu gibi saklanıyor"); return; }
     case "tdel": {
       if (el.dataset.confirm !== "1"){ el.dataset.confirm = "1"; el.textContent = "Silmeyi onaylayın"; setTimeout(() => { if (el.isConnected){ el.dataset.confirm = ""; el.textContent = "Bu sürümü sil"; } }, 4000); return; }
@@ -2705,8 +2743,8 @@ app.addEventListener("click", async e => {
       saveFile("Kutuphane saglik raporu " + today() + ".csv", csv); return; }
     case "libclose-bg": if (e.target === el){ S.libTarget = null; render(); } return;
     case "libgrup": S.libGrup = el.dataset.v; render(); { const q = document.getElementById(S.libTarget != null ? "libq" : "libq2"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } return;
-    case "libpick": { const x = S.kutuphane.find(k => k.id === el.dataset.id); const g = optGroups(x.aciklama); const md = {id:uid(), kutId:x.id, baslik:x.baslik||"", aciklama:x.aciklama||"", not:"", miktar:1, birim:x.birim||"gtr", birimFiyat:num(x.birimFiyat), birimMaliyet:num(x.birimMaliyet)}; if (g.length){ md.sablon = x.aciklama; md.secimler = g.map(o => o[0]); md.aciklama = fillOpts(md.sablon, md.secimler); } const hi = S.libTarget; const kod = libBolum(x); /* madde, kütüphanenin açıldığı bölüme eklenir; başka bölüme taşınmaz */
-      if (odaMi(t) && kod) md.meslek = kod;
+    case "libpick": { const x = S.kutuphane.find(k => k.id === el.dataset.id); const g = optGroups(x.aciklama); const md = {id:uid(), kutId:x.id, baslik:x.baslik||"", aciklama:x.aciklama||"", not:"", miktar:1, birim:x.birim||"gtr", birimFiyat:num(x.birimFiyat), birimMaliyet:num(x.birimMaliyet)}; if (g.length){ md.sablon = x.aciklama; md.secimler = g.map(o => o[0]); md.aciklama = fillOpts(md.sablon, md.secimler); } const hi = S.libTarget; /* madde, kütüphanenin açıldığı bölüme eklenir; başka bölüme taşınmaz */
+      const kod = libBolum(x); if (odaMi(t) && kod) md.meslek = kod;
       t.bolumler[hi].maddeler.push(md); markDirty(t); toast("Eklendi: " + (x.baslik || "madde") + " → " + (t.bolumler[hi].ad || "bölüm")); S.libTarget = null; render(); return; }
     case "libnew": { const kod = bolumTanim(S.libGrup) ? S.libGrup : ""; const item = {id:uid(), bolum:kod, grup:kod ? bolumTanim(kod).ad : "", kod:kod ? sonrakiKod(kod) : "", baslik:"", aciklama:"", birim:"gtr", birimFiyat:0}; if (S.libGrup === "Arşiv") S.libGrup = "Tümü"; S.kutuphane.unshift(item); S.libQ = ""; render(); saveLib(item); const f = document.querySelector('[data-k="lib.'+item.id+'.'+(kod ? "baslik" : "bolum")+'"]'); if (f) f.focus(); return; }
     case "libdel": { const x = S.kutuphane.find(k => k.id === el.dataset.id); if (!x) return; if (!x.baslik && !x.aciklama){ S.kutuphane = S.kutuphane.filter(k => k !== x); try { await store.del("kutuphane", x.id); } catch(err){} render(); return; } x.arsiv = true; x.arsivTarihi = today(); saveLib(x); toast("Arşive alındı: " + (x.baslik || "madde") + ". Arşiv sekmesinden geri alabilirsiniz."); render(); return; }
