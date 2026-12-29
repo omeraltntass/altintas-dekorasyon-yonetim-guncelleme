@@ -1302,32 +1302,33 @@ function libModal(){
 function viewLibrary(){
   const ob = KU.bekleyen ? ' <span class="cnt">'+KU.bekleyen+'</span>' : "";
   let h = '<div class="top"><div class="grow"><h1>Madde kütüphanesi</h1><div class="sub">Sık kullandığınız maddeler. Teklif yazarken "Kütüphaneden madde" ile tek tıkla eklenir. Seçenekli yazmak için köşeli parantez kullanın: <b>[Lake|Akrilik|Membran] kapak</b> yazarsanız teklifte açılır listeden seçilir.</div></div>'
-    + (KU.api ? '<button class="btn" data-act="kuoneriler">'+(KU.yonet ? "Öneriler" : "Önerilerim")+ob+'</button>' : "")
-    + (KU.yonet ? '<button class="btn" data-act="kumobilya">Mobilya seçenekleri</button><button class="btn" data-act="kusaglik">Sağlık raporu</button><button class="btn pri" data-act="libnew">+ Yeni madde</button>' : '<button class="btn pri" data-act="kuoner" data-tur="yeni">+ Yeni madde öner</button>') + '</div>';
-  if (!KU.yonet) h += '<div class="banner">Kütüphaneyi Yönetici düzenler. Bir maddeyi değiştirmek ya da arşive almak için yanındaki “Öner” düğmesini kullanın; Yönetici onaylayınca kütüphaneye işlenir.</div>';
-  else if (KU.bekleyen) h += '<div class="banner"><b>'+KU.bekleyen+' öneri onay bekliyor.</b><button class="btn sm" data-act="kuoneriler">Önerileri aç</button></div>';
-  else if (kuAylikHatirlat()) h += '<div class="banner">Aylık kütüphane kontrolü zamanı: kullanılmayan, benzer ve eksik maddeleri görmek için sağlık raporunu açın.<button class="btn sm" data-act="kusaglik">Sağlık raporu</button></div>';
+    + (KU.api && KU.onay && KU.bekleyen ? '<button class="btn" data-act="kuoneriler">Eski öneriler'+ob+'</button>' : "")
+    + (KU.onay ? '<button class="btn" data-act="kumobilya">Mobilya seçenekleri</button><button class="btn" data-act="kusaglik">Sağlık raporu</button>' : "")
+    + (KU.yonet ? '<button class="btn pri" data-act="libnew">+ Yeni madde</button>' : "") + '</div>';
+  if (!KU.yonet) h += '<div class="banner">Kütüphaneyi değiştirme yetkiniz yok. Teklif hazırlama yetkisi olan kullanıcılar maddeleri doğrudan ekler ve düzenler.</div>';
+  else if (KU.onay && KU.bekleyen) h += '<div class="banner"><b>Öneri sistemi kaldırıldı; artık maddeler doğrudan eklenir.</b> Önceden gönderilmiş '+KU.bekleyen+' öneri duruyor, onaylayın ya da reddedin.<button class="btn sm" data-act="kuoneriler">Eski önerileri aç</button></div>';
+  else if (KU.onay && kuAylikHatirlat()) h += '<div class="banner">Aylık kütüphane kontrolü zamanı: kullanılmayan, benzer ve eksik maddeleri görmek için sağlık raporunu açın.<button class="btn sm" data-act="kusaglik">Sağlık raporu</button></div>';
   h += '<div class="toolbar"><input type="text" id="libq2" placeholder="Kütüphanede ara (başlık, metin ya da kod)" value="'+esc(S.libQ)+'" aria-label="Kütüphanede ara"><div class="chips">'+libChips(true)+'</div></div>';
   if (S.libGrup === "Arşiv") h += '<p class="sub" style="margin:0 0 10px">Arşivdeki maddeler teklif yazarken çıkmaz. Eski tekliflerde yazıldıkları gibi kalırlar. “Geri al” ile kütüphaneye dönerler.</p>';
   const items = libFiltered(S.libQ, S.libGrup);
   if (!S.kutuphane.length) return h + '<div class="empty"><img src="'+MARK_DOC+'" alt=""><b>Kütüphane boş</b><span>İlk maddenizi ekleyin. Teklifte yazdığınız bir maddeyi ☆ düğmesiyle de buraya kaydedebilirsiniz.</span></div>';
   h += '<div class="bolum libtable"><div class="maddeler">';
   items.forEach(x => {
-    if (!KU.yonet){ h += '<div class="madde kusalt'+(x.arsiv ? " arsivde" : "")+'"><div class="mtext"><span class="lkod">'+esc(x.kod || "kod yok")+'</span><span class="sub" style="font-size:12px">'+esc(libBolumAd(libBolum(x)))+'</span></div><div class="mtext"><b>'+esc(x.baslik)+'</b><span>'+esc(x.aciklama)+'</span></div><div class="sub">'+esc(x.birim || "")+'</div><div class="mctl">'+(x.arsiv ? "" : '<button class="btn sm" data-act="kuoner" data-tur="duzelt" data-id="'+x.id+'">Öner</button>')+'</div></div>'; return; }
+    if (!KU.yonet){ h += '<div class="madde kusalt'+(x.arsiv ? " arsivde" : "")+'"><div class="mtext"><span class="lkod">'+esc(x.kod || "kod yok")+'</span><span class="sub" style="font-size:12px">'+esc(libBolumAd(libBolum(x)))+'</span></div><div class="mtext"><b>'+esc(x.baslik)+'</b><span>'+esc(x.aciklama)+'</span></div><div class="sub">'+esc(x.birim || "")+'</div><div class="mctl"></div></div>'; return; }
     const L = "lib."+x.id+".";
     const bz = !x.arsiv && x.baslik ? kuBenzer(x.baslik, x.id) : [];
     const xb = libBolum(x);
-    h += '<div class="madde'+(x.arsiv ? " arsivde" : "")+'"><div class="mtext"><select data-k="'+L+'bolum" aria-label="Bölüm">'+(xb ? "" : '<option value="" selected>Bölüm seçin…</option>')+BOLUMLER.map(b => '<option value="'+b.kod+'"'+(xb===b.kod?" selected":"")+'>'+b.kod+' '+esc(b.ad)+'</option>').join("")+'</select><span class="lkod" title="Madde kodu">'+esc(x.kod || "kod yok")+'</span>'+(x.arsiv ? '<span class="sub" style="font-size:12px">Arşiv'+(x.arsivTarihi ? " · " + esc(trDate(x.arsivTarihi)) : "")+(x.arsivNedeni ? ": " + esc(x.arsivNedeni) : "")+'</span>' : "")+(bz.length ? '<span class="kubz" title="Benzer başlıklı madde">Benzer: '+bz.map(y => esc(y.kod || y.baslik)).join(", ")+'</span>' : "")+'</div><div class="mtext">'+inp(L+"baslik", x.baslik, {cls:"mtitle", ph:"Başlık", aria:"Başlık"})+'<textarea data-k="'+L+'aciklama" data-grow rows="2" aria-label="Açıklama">'+esc(x.aciklama)+'</textarea></div><div class="mprice" style="grid-template-columns:1fr 1fr">'+'<select data-k="'+L+'birim" aria-label="Birim">'+BIRIMLER.map(u => '<option'+(x.birim===u?" selected":"")+'>'+u+'</option>').join("")+'</select>'+inp(L+"birimFiyat", x.birimFiyat, {n:1, ph:"Birim fiyat", aria:"Birim fiyat"})+(S.showCost ? '<span class="cost">'+inp(L+"birimMaliyet", x.birimMaliyet, {n:1, ph:"Birim maliyet (iç)", aria:"Birim maliyet"})+'</span>' : "")+'</div><div class="mctl">'+(KU.api ? '<button class="icon" data-act="kugecmis" data-id="'+x.id+'" aria-label="Değişiklik geçmişi" title="Değişiklik geçmişi">⟲</button>' : "")+(x.arsiv ? '<button class="btn sm" data-act="libgeri" data-id="'+x.id+'">Geri al</button>' : '<button class="icon del" data-act="libdel" data-id="'+x.id+'" aria-label="Arşive al" title="Arşive al">✕</button>')+'</div></div>';
+    h += '<div class="madde'+(x.arsiv ? " arsivde" : "")+'"><div class="mtext"><select data-k="'+L+'bolum" aria-label="Bölüm">'+(xb ? "" : '<option value="" selected>Bölüm seçin…</option>')+BOLUMLER.map(b => '<option value="'+b.kod+'"'+(xb===b.kod?" selected":"")+'>'+b.kod+' '+esc(b.ad)+'</option>').join("")+'</select><span class="lkod" title="Madde kodu">'+esc(x.kod || "kod yok")+'</span>'+(x.arsiv ? '<span class="sub" style="font-size:12px">Arşiv'+(x.arsivTarihi ? " · " + esc(trDate(x.arsivTarihi)) : "")+(x.arsivNedeni ? ": " + esc(x.arsivNedeni) : "")+'</span>' : "")+(bz.length ? '<span class="kubz" title="Benzer başlıklı madde">Benzer: '+bz.map(y => esc(y.kod || y.baslik)).join(", ")+'</span>' : "")+'</div><div class="mtext">'+inp(L+"baslik", x.baslik, {cls:"mtitle", ph:"Başlık", aria:"Başlık"})+'<textarea data-k="'+L+'aciklama" data-grow rows="2" aria-label="Açıklama">'+esc(x.aciklama)+'</textarea></div><div class="mprice" style="grid-template-columns:1fr 1fr">'+'<select data-k="'+L+'birim" aria-label="Birim">'+BIRIMLER.map(u => '<option'+(x.birim===u?" selected":"")+'>'+u+'</option>').join("")+'</select>'+inp(L+"birimFiyat", x.birimFiyat, {n:1, ph:"Birim fiyat", aria:"Birim fiyat"})+(S.showCost ? '<span class="cost">'+inp(L+"birimMaliyet", x.birimMaliyet, {n:1, ph:"Birim maliyet (iç)", aria:"Birim maliyet"})+'</span>' : "")+'</div><div class="mctl">'+(KU.api && KU.onay ? '<button class="icon" data-act="kugecmis" data-id="'+x.id+'" aria-label="Değişiklik geçmişi" title="Değişiklik geçmişi">⟲</button>' : "")+(x.arsiv ? '<button class="btn sm" data-act="libgeri" data-id="'+x.id+'">Geri al</button>' : '<button class="icon del" data-act="libdel" data-id="'+x.id+'" aria-label="Arşive al" title="Arşive al">✕</button>')+'</div></div>';
   });
   if (!items.length) h += '<p class="sub" style="padding:12px">Bu bölümde madde yok.</p>';
   return h + '</div></div>';
 }
 
 /* ---------- kütüphane yönetimi: öneri, onay, geçmiş, sağlık raporu ---------- */
-const KU = { api:null, yonet:true, bekleyen:0, oneriler:null, saglik:null, panel:null, gecmis:null, gecmisId:null, oner:null, secili:{} };
+const KU = { api:null, yonet:true, onay:true, bekleyen:0, oneriler:null, saglik:null, panel:null, gecmis:null, gecmisId:null, oner:null, secili:{} };
 const KU_ALAN = {bolum:"Bölüm", baslik:"Başlık", aciklama:"Metin", birim:"Birim", kod:"Kod", arsiv:"Arşiv"};
 const KU_TUR = {yeni:"Yeni madde", duzelt:"Düzeltme", arsiv:"Arşive alma"};
-async function kuDurum(){ if (!KU.api) return; try { const d = await KU.api.durum(); KU.yonet = !!d.yonet; KU.bekleyen = +d.bekleyen || 0; } catch(e){} }
+async function kuDurum(){ if (!KU.api) return; try { const d = await KU.api.durum(); KU.yonet = !!d.yonet; KU.onay = "onay" in d ? !!d.onay : KU.yonet; KU.bekleyen = KU.onay ? +d.bekleyen || 0 : 0; } catch(e){} }
 const KU_DOLGU = new Set(["ve","ile","için","icin","bir","the","of","yapılması","takılması","montajı","uygulanması"]);
 function kuKelime(s){ return trl(s).replace(/[^0-9a-zçğıöşü]+/g, " ").split(" ").filter(w => w.length > 1 && !KU_DOLGU.has(w)); }
 /** Başlığı benzeyen etkin maddeler (aynı kelimelerin oranı ya da biri ötekini içeriyor). */
@@ -1407,7 +1408,7 @@ function kuSaglikHTML(){
 function kuModal(){
   const p = KU.panel, x = KU.gecmisId ? S.kutuphane.find(k => k.id === KU.gecmisId) : null;
   const baslik = p === "oner" ? (KU.oner.tur === "yeni" ? (KU.yonet ? "Yeni madde" : "Yeni madde öner") : KU.yonet ? "Maddeyi düzenle" : "Değişiklik öner")
-    : p === "mobilya" ? "Mobilya seçenekleri" : p === "oneriler" ? (KU.yonet ? "Kütüphane önerileri" : "Önerilerim") : p === "gecmis" ? "Değişiklik geçmişi · " + esc(x ? (x.kod ? x.kod + " " : "") + (x.baslik || "") : "") : "Kütüphane sağlık raporu";
+    : p === "mobilya" ? "Mobilya seçenekleri" : p === "oneriler" ? "Eski öneriler" : p === "gecmis" ? "Değişiklik geçmişi · " + esc(x ? (x.kod ? x.kod + " " : "") + (x.baslik || "") : "") : "Kütüphane sağlık raporu";
   const ic = p === "mobilya" ? mobAyarHTML() : p === "oner" ? kuOnerForm() : p === "oneriler" ? kuOnerilerHTML() : p === "gecmis" ? kuGecmisHTML() : kuSaglikHTML();
   return '<div class="modal" data-act="kukapat-bg"><div class="box kubox'+(p === "oner" || p === "gecmis" ? " kuuzun" : "")+(p === "mobilya" ? " mobayar" : "")+'" role="dialog" aria-modal="true" aria-label="'+baslik+'"><div class="mh"><h3>'+baslik+'</h3><button class="icon" data-act="kukapat" aria-label="Kapat">✕</button></div>'+ic+'</div></div>';
 }
@@ -1428,9 +1429,7 @@ async function kuOnerGonder(){
     else { if (veri.bolum && veri.bolum !== libBolum(x) && bolumTanim(veri.bolum)){ x.bolum = veri.bolum; x.grup = bolumTanim(veri.bolum).ad; x.kod = sonrakiKod(veri.bolum); } delete veri.bolum; Object.assign(x, veri); }
     saveLib(x); KU.panel = null; render(); toast(tur === "arsiv" ? "Arşive alındı" : "Kaydedildi"); return;
   }
-  if (!KU.api){ toast("Öneri bu görünümde gönderilemiyor"); return; }
-  try { await KU.api.oner({tur, madde_id:o.madde_id, veri: tur === "arsiv" ? {} : veri, neden}); KU.panel = null; await kuDurum(); render(); toast("Öneri Yönetici onayına gönderildi"); }
-  catch(e){ toast(e.message || "Öneri gönderilemedi"); }
+  toast("Kütüphaneyi değiştirme yetkiniz yok");
 }
 async function kuKarar(id, onay){
   const not = (document.getElementById("kunot-" + id) || {}).value || "";
@@ -2714,7 +2713,7 @@ app.addEventListener("click", async e => {
     case "mdown": move(t.bolumler[bi].maddeler, mi, 1); markDirty(t); render(); return;
     case "mdel": t.bolumler[bi].maddeler.splice(mi, 1); markDirty(t); render(); return;
     case "msave": { const m = t.bolumler[bi].maddeler[mi]; if (!m.baslik && !m.aciklama){ toast("Önce başlık veya açıklama yazın"); return; } const bk = bolumKodu(t.bolumler[bi]);
-      if (!KU.yonet){ kuOnerBaslat("yeni", {bolum:bk, baslik:m.baslik, aciklama:m.sablon || m.aciklama, birim:m.birim}); return; } const item = {id:uid(), bolum:bk, kod:bk ? sonrakiKod(bk) : "", grup:bk ? bolumTanim(bk).ad : (t.bolumler[bi].ad ? t.bolumler[bi].ad.charAt(0) + t.bolumler[bi].ad.slice(1).toLocaleLowerCase("tr") : "Diğer"), baslik:m.baslik, aciklama:m.sablon || m.aciklama, birim:m.birim, birimFiyat:num(m.birimFiyat), birimMaliyet:num(m.birimMaliyet)}; S.kutuphane.push(item); try { await store.put("kutuphane", item); toast("Kütüphaneye kaydedildi"); } catch(err){ toast("Kaydedilemedi"); } render(); return; }
+      if (!KU.yonet){ toast("Kütüphaneye ekleme yetkiniz yok"); return; } const item = {id:uid(), bolum:bk, kod:bk ? sonrakiKod(bk) : "", grup:bk ? bolumTanim(bk).ad : (t.bolumler[bi].ad ? t.bolumler[bi].ad.charAt(0) + t.bolumler[bi].ad.slice(1).toLocaleLowerCase("tr") : "Diğer"), baslik:m.baslik, aciklama:m.sablon || m.aciklama, birim:m.birim, birimFiyat:num(m.birimFiyat), birimMaliyet:num(m.birimMaliyet)}; S.kutuphane.push(item); try { await store.put("kutuphane", item); toast("Kütüphaneye kaydedildi"); } catch(err){ toast("Kaydedilemedi"); } render(); return; }
     case "libopen": S.libTarget = bi; S.libQ = ""; S.libGrup = bolumKodu(t.bolumler[bi]) || "Tümü"; render(); { const q = document.getElementById("libq"); if (q) q.focus(); } return;
     case "libclose": S.libTarget = null; render(); return;
     case "kukapat": KU.panel = null; render(); return;
