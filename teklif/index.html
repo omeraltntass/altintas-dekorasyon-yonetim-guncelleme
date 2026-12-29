@@ -1555,9 +1555,7 @@ function mobEkle(){
   const md = mi != null ? t.bolumler[bi].maddeler[mi] : {id:uid(), not:"", birimMaliyet:0};
   Object.assign(md, {baslik:r.baslik, aciklama:r.metin, miktar:r.miktar, birim:r.birim, mob:clone(MOB.sec)}); delete md.sablon; delete md.secimler;
   if (r.birimFiyat){ md.birimFiyat = r.birimFiyat; md.listeFiyat = r.birimFiyat; } else { delete md.listeFiyat; if (mi == null) md.birimFiyat = 0; }
-  if (mi == null){ const u = mobBul("urunler", MOB.sec.urun); let hi = bi; const hk = bolumKodu(t.bolumler[bi]);
-    if (u && u.bolum && hk !== u.bolum){ hi = t.bolumler.findIndex(b => bolumKodu(b) === u.bolum); if (hi < 0) hi = bolumEkle(t, yeniBolum(u.bolum)); }
-    t.bolumler[hi].maddeler.push(md); if (hi !== bi) toast("Mobilya " + bolumTanim(u.bolum).ad.toLocaleUpperCase("tr") + " bölümüne eklendi"); }
+  if (mi == null) t.bolumler[bi].maddeler.push(md); /* açılan bölümde kalır */
   MOB.hedef = null; MOB.sec = null; markDirty(t); render();
 }
 function mobAlan(el){ const s = MOB.sec; if (!s) return false;
@@ -2707,10 +2705,9 @@ app.addEventListener("click", async e => {
       saveFile("Kutuphane saglik raporu " + today() + ".csv", csv); return; }
     case "libclose-bg": if (e.target === el){ S.libTarget = null; render(); } return;
     case "libgrup": S.libGrup = el.dataset.v; render(); { const q = document.getElementById(S.libTarget != null ? "libq" : "libq2"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } return;
-    case "libpick": { const x = S.kutuphane.find(k => k.id === el.dataset.id); const g = optGroups(x.aciklama); const md = {id:uid(), kutId:x.id, baslik:x.baslik||"", aciklama:x.aciklama||"", not:"", miktar:1, birim:x.birim||"gtr", birimFiyat:num(x.birimFiyat), birimMaliyet:num(x.birimMaliyet)}; if (g.length){ md.sablon = x.aciklama; md.secimler = g.map(o => o[0]); md.aciklama = fillOpts(md.sablon, md.secimler); } let hi = S.libTarget; const kod = libBolum(x); const hk = bolumKodu(t.bolumler[hi]);
+    case "libpick": { const x = S.kutuphane.find(k => k.id === el.dataset.id); const g = optGroups(x.aciklama); const md = {id:uid(), kutId:x.id, baslik:x.baslik||"", aciklama:x.aciklama||"", not:"", miktar:1, birim:x.birim||"gtr", birimFiyat:num(x.birimFiyat), birimMaliyet:num(x.birimMaliyet)}; if (g.length){ md.sablon = x.aciklama; md.secimler = g.map(o => o[0]); md.aciklama = fillOpts(md.sablon, md.secimler); } const hi = S.libTarget; const kod = libBolum(x); /* madde, kütüphanenin açıldığı bölüme eklenir; başka bölüme taşınmaz */
       if (odaMi(t) && kod) md.meslek = kod;
-      if (kod && hk !== kod && !odaMi(t)){ const j = t.bolumler.findIndex(b => bolumKodu(b) === kod); hi = j >= 0 ? j : bolumEkle(t, yeniBolum(kod)); }
-      t.bolumler[hi].maddeler.push(md); markDirty(t); toast("Eklendi: " + (x.baslik || "madde") + (hi !== S.libTarget ? " → " + t.bolumler[hi].ad : "")); S.libTarget = null; render(); return; }
+      t.bolumler[hi].maddeler.push(md); markDirty(t); toast("Eklendi: " + (x.baslik || "madde") + " → " + (t.bolumler[hi].ad || "bölüm")); S.libTarget = null; render(); return; }
     case "libnew": { const kod = bolumTanim(S.libGrup) ? S.libGrup : ""; const item = {id:uid(), bolum:kod, grup:kod ? bolumTanim(kod).ad : "", kod:kod ? sonrakiKod(kod) : "", baslik:"", aciklama:"", birim:"gtr", birimFiyat:0}; if (S.libGrup === "Arşiv") S.libGrup = "Tümü"; S.kutuphane.unshift(item); S.libQ = ""; render(); saveLib(item); const f = document.querySelector('[data-k="lib.'+item.id+'.'+(kod ? "baslik" : "bolum")+'"]'); if (f) f.focus(); return; }
     case "libdel": { const x = S.kutuphane.find(k => k.id === el.dataset.id); if (!x) return; if (!x.baslik && !x.aciklama){ S.kutuphane = S.kutuphane.filter(k => k !== x); try { await store.del("kutuphane", x.id); } catch(err){} render(); return; } x.arsiv = true; x.arsivTarihi = today(); saveLib(x); toast("Arşive alındı: " + (x.baslik || "madde") + ". Arşiv sekmesinden geri alabilirsiniz."); render(); return; }
     case "libgeri": { const x = S.kutuphane.find(k => k.id === el.dataset.id); if (!x) return; delete x.arsiv; delete x.arsivTarihi; if (!x.kod && libBolum(x)) x.kod = sonrakiKod(libBolum(x)); saveLib(x); toast("Kütüphaneye geri alındı"); render(); return; }
